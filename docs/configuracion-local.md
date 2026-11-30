@@ -1,4 +1,19 @@
-# Configuración local del backend
+# Instalación y ejecución local
+
+## Requisitos
+
+- JDK 25 y Maven Wrapper del proyecto. En el primer uso, el wrapper necesita descargar Maven si la distribución aún no está en la caché.
+- Node.js 24 para este entorno y npm. `package.json` declara npm 11.16.0.
+- MariaDB accesible desde el backend y un servidor Keycloak. Los valores locales esperados son MariaDB en el puerto 3306 y Keycloak en `http://localhost:8180`.
+
+## Preparar MariaDB y Keycloak
+
+1. En una instancia local de MariaDB, ejecuta [el esquema SQL](../backend/dbscript/db.sql) desde un cliente SQL, por ejemplo DBeaver, con permisos para crear la base y las tablas. El script crea `refind_campus`. La aplicación requiere el esquema antes de arrancar porque JPA tiene desactivada la creación automática de tablas. El usuario del datasource debe tener permisos para leer y escribir en esa base.
+2. En Keycloak, crea el realm `refind-campus` y el cliente OpenID Connect público `refind-frontend`. Habilita el flujo estándar, usa PKCE `S256` y registra `http://localhost:4200/*` como URI de redirección local y `http://localhost:4200` como origen web. La aplicación espera ese realm y ese cliente en su configuración actual. Para comprobar pantallas administrativas, asigna el rol de realm `ADMIN` a una cuenta de prueba.
+
+El repositorio no incluye un export de Keycloak. `dbinit.sql` está excluido del repositorio y la instalación local parte del esquema versionado.
+
+## Arrancar el backend
 
 Desde PowerShell, carga la URL JDBC y el usuario de MariaDB. Ingresa la contraseña en el cuadro de credenciales de PowerShell.
 
@@ -11,14 +26,12 @@ $env:SPRING_DATASOURCE_PASSWORD = $db.GetNetworkCredential().Password
 Remove-Variable db
 ```
 
-La URL JDBC tiene la forma `jdbc:mariadb://localhost:3306/nombre_base`. Usa la base de datos configurada en tu equipo y deja el usuario y la contraseña fuera de la URL. Las variables se heredan desde esta sesión de PowerShell y la contraseña se introduce sin mostrarla.
+Para el esquema del proyecto, la URL es `jdbc:mariadb://localhost:3306/refind_campus`. Si el servidor usa otro host o puerto, ajusta la URL. Deja el usuario y la contraseña fuera de ella. Las variables se heredan desde esta sesión de PowerShell y la contraseña se introduce sin mostrarla.
 
 Con MariaDB disponible, ejecuta desde la raíz del proyecto:
 
 ```powershell
 Set-Location .\backend
-.\mvnw.cmd test
-.\mvnw.cmd compile
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -36,6 +49,33 @@ Al terminar, cierra la sesión de PowerShell o elimina las variables del entorno
 
 ```powershell
 Remove-Item Env:SPRING_DATASOURCE_URL, Env:SPRING_DATASOURCE_USERNAME, Env:SPRING_DATASOURCE_PASSWORD
+```
+
+## Arrancar el frontend
+
+Abre otra terminal PowerShell desde la raíz del proyecto y ejecuta:
+
+```powershell
+Set-Location .\frontend
+npm ci
+npm start
+```
+
+Abre `http://localhost:4200`. La configuración de Angular apunta a la API en `http://localhost:8080`. Comprueba que una lectura pública de `http://localhost:8080/api/categorias` devuelve JSON y que la pantalla de objetos carga. Después inicia sesión con la cuenta de prueba y comprueba una pantalla protegida. Consulta las [rutas y restricciones de OpenAPI](arquitectura.md#openapi-y-swagger) para revisar el contrato.
+
+## Pruebas y compilación
+
+Ejecuta cada bloque desde el directorio correspondiente.
+
+```powershell
+# backend/
+.\mvnw.cmd test
+.\mvnw.cmd compile
+
+# frontend/
+npm test -- --watch=false
+npm run test:coverage -- --watch=false
+npm run build
 ```
 
 ## Remitente de notificaciones

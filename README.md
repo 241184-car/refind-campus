@@ -1,34 +1,25 @@
 # ReFind Campus
 
-Sistema web para la gestion de objetos perdidos y encontrados en la
-Universidad Nacional Micaela Bastidas de Apurimac (UNAMBA).
+Aplicación web de la Universidad Nacional Micaela Bastidas de Apurímac (UNAMBA) para consultar y reportar objetos perdidos o encontrados. Incluye gestión de categorías, coincidencias, reclamaciones y usuarios.
 
-## Estructura del proyecto
+| Componente | Implementación |
+| --- | --- |
+| Backend | API REST con Java 25, Spring Boot 4.0.5, Maven y Spring Data JPA |
+| Frontend | Angular 21, TypeScript y PrimeNG |
+| Persistencia | MariaDB con esquema SQL versionado |
+| Identidad | Keycloak, Spring Security y tokens JWT |
+| Pruebas | JUnit y Mockito en el backend, Vitest en el frontend |
 
-```
-refind-campus/
-├── backend/      # API REST en Java con Spring Boot (pendiente)
-│   └── dbscript/ # Scripts SQL para MySQL 8
-│       ├── db.sql        # Creacion de base de datos y tablas
-│       ├── dbinit.sql    # Categorias iniciales y datos de prueba
-│       └── README.md     # Instrucciones para ejecutar los scripts en DBeaver
-├── frontend/     # Aplicacion Angular con TypeScript (pendiente)
-└── docs/         # Documentacion del proyecto
-```
+## Ejecución local
 
-## Tecnologias
+1. Prepara MariaDB y Keycloak según la [guía de configuración local](docs/configuracion-local.md).
+2. Carga las variables del datasource y arranca Spring Boot desde `backend/`.
+3. En otra terminal, ejecuta `npm ci` y `npm start` desde `frontend/`. Abre la aplicación en `http://localhost:4200`.
 
-- Backend: Java + Spring Boot
-- Frontend: Angular + TypeScript
-- Base de datos: MySQL 8 (administrada con DBeaver)
-- Seguridad: Keycloak, Spring Security y JWT
-- Arquitectura: N capas (controller, business, repository, entity, DTO)
-- API REST: GET, POST, PUT, PATCH, DELETE
-- Documentacion: Swagger / OpenAPI
-- Pruebas: Postman
-- Entorno de desarrollo: Visual Studio Code
+## Documentación técnica
 
-## Estado actual
+- [Arquitectura, módulos y OpenAPI](docs/arquitectura.md)
+- [Instalación, ejecución y pruebas locales](docs/configuracion-local.md)
+- [Evidencias para la evaluación](docs/evidencias.md)
 
-Primera etapa: estructura de carpetas y base de datos.
-No se han desarrollado aun el backend ni el frontend.
+La documentación de esta fase toma como referencia el commit `149b0ed`.
