@@ -1,0 +1,93 @@
+@import "primeicons/primeicons.css";
+@import "tailwindcss";
+
+:root {
+  --rf-navy: #102B50;
+  --rf-blue: #1769AA;
+  --rf-sky: #45A8E8;
+  --rf-blue-soft: #EAF3FC;
+  --rf-white: #FFFFFF;
+  --rf-gray-dark: #263445;
+  --rf-border: #D7E3F0;
+  --rf-surface: #F7FAFD;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  background-color: var(--rf-surface);
+  color: var(--rf-gray-dark);
+  -webkit-font-smoothing: antialiased;
+}
+
+.rf-card {
+  background: var(--rf-white);
+  border: 1px solid var(--rf-border);
+  border-radius: 1.25rem;
+  box-shadow: 0 10px 30px rgba(16, 43, 80, 0.06);
+}
+
+.rf-section-title {
+  color: var(--rf-navy);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.rf-muted {
+  color: #5B6B7F;
+}
+
+.rf-btn-primary {
+  background: var(--rf-blue);
+  color: var(--rf-white);
+  border-radius: 0.75rem;
+  padding: 0.7rem 1.1rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.rf-btn-primary:hover {
+  background: #145C95;
+  transform: translateY(-1px);
+}
+
+.rf-btn-secondary {
+  background: var(--rf-white);
+  color: var(--rf-blue);
+  border: 1px solid var(--rf-blue);
+  border-radius: 0.75rem;
+  padding: 0.7rem 1.1rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.rf-btn-secondary:hover {
+  background: var(--rf-blue-soft);
+}
+
+.rf-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.rf-empty {
+  border: 1px dashed var(--rf-border);
+  border-radius: 1.25rem;
+  background: var(--rf-white);
+}
+
+.errorMessage {
+  color: #dc2626;
+}

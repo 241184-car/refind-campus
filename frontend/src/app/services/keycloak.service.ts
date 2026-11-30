@@ -1,0 +1,71 @@
+import { Injectable } from '@angular/core';
+import Keycloak from 'keycloak-js';
+
+import { environment } from '../environments/environments';
+
+@Injectable({ providedIn: 'root' })
+export class KeycloakService {
+  private keycloak?: Keycloak;
+
+  async init(): Promise<boolean> {
+    this.keycloak = new Keycloak({
+      url: environment.keycloakUrl,
+      realm: environment.keycloakRealm,
+      clientId: environment.keycloakClientId
+    });
+
+    return this.keycloak.init({
+      onLoad: 'check-sso',
+      pkceMethod: 'S256',
+      checkLoginIframe: false
+    });
+  }
+
+  login(redirectUri?: string): Promise<void> {
+    return this.keycloak?.login({ redirectUri: redirectUri ?? window.location.origin }) ?? Promise.resolve();
+  }
+
+  register(redirectUri?: string): Promise<void> {
+    return this.keycloak?.register({ redirectUri: redirectUri ?? window.location.origin }) ?? Promise.resolve();
+  }
+
+  logout(redirectUri?: string): Promise<void> {
+    return this.keycloak?.logout({ redirectUri: redirectUri ?? window.location.origin }) ?? Promise.resolve();
+  }
+
+  getToken(): string | undefined {
+    return this.keycloak?.token;
+  }
+
+  async updateToken(minValidity = 30): Promise<boolean> {
+    if (!this.keycloak) {
+      return false;
+    }
+
+    try {
+      return await this.keycloak.updateToken(minValidity);
+    } catch {
+      return false;
+    }
+  }
+
+  isAuthenticated(): boolean {
+    return this.keycloak?.authenticated ?? false;
+  }
+
+  getSubject(): string | undefined {
+    return this.keycloak?.subject ?? (this.keycloak?.tokenParsed?.['sub'] as string | undefined);
+  }
+
+  getUsername(): string | undefined {
+    return this.keycloak?.tokenParsed?.['preferred_username'] as string | undefined;
+  }
+
+  getRoles(): string[] {
+    return this.keycloak?.realmAccess?.roles ?? [];
+  }
+
+  hasRole(role: string): boolean {
+    return this.keycloak?.hasRealmRole(role) ?? false;
+  }
+}

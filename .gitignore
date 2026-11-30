@@ -1,0 +1,62 @@
+# Java y Maven
+target/
+*.class
+*.log
+dependency-reduced-pom.xml
+
+# Angular y Node.js
+node_modules/
+dist/
+out-tsc/
+.angular/
+coverage/
+.nyc_output/
+*.tsbuildinfo
+tmp/
+temp/
+*.tmp
+*.swp
+
+# IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# VS Code
+**/.vscode/*
+!**/.vscode/settings.json
+!**/.vscode/tasks.json
+!**/.vscode/launch.json
+!**/.vscode/extensions.json
+!/frontend/.vscode/.gitignore
+**/.vscode/mcp.json
+.history/
+
+# Configuración local y credenciales
+.env
+.env.*
+application-local.properties
+application-local.yml
+application-local.yaml
+application-secrets.properties
+application-secrets.yml
+application-secrets.yaml
+*.local.properties
+*.local.json
+*.local.ts
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Datos semilla pendientes de anonimización
+/backend/dbscript/dbinit.sql
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+/Microsoft/Windows/PowerShell/ModuleAnalysisCache
