@@ -68,7 +68,8 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "coverage": true
+            "coverage": true,
+            "coverageReporters": ["text", "html", "json", "lcovonly"]
           }
         }
       }
