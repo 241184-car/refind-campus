@@ -3,7 +3,11 @@ package pe.edu.unamba.refindcampus.dto.request;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class RequestUsuarioPerfilUpdate {
 
 	@NotBlank(message = "El nombre es obligatorio")
@@ -21,14 +25,4 @@ public class RequestUsuarioPerfilUpdate {
 
 	@Size(max = 20, message = "El telefono no debe superar 20 caracteres")
 	private String telefono;
-
-	// getters/setters
-	public String getNombre() { return nombre; }
-	public void setNombre(String nombre) { this.nombre = nombre; }
-	public String getApellido() { return apellido; }
-	public void setApellido(String apellido) { this.apellido = apellido; }
-	public String getEmail() { return email; }
-	public void setEmail(String email) { this.email = email; }
-	public String getTelefono() { return telefono; }
-	public void setTelefono(String telefono) { this.telefono = telefono; }
 }

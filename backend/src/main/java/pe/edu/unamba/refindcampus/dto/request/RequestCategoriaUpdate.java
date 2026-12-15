@@ -3,7 +3,11 @@ package pe.edu.unamba.refindcampus.dto.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class RequestCategoriaUpdate {
 
 	@NotBlank(message = "El nombre es obligatorio")
@@ -15,28 +19,4 @@ public class RequestCategoriaUpdate {
 
 	@NotNull(message = "El estado activo es obligatorio")
 	private Boolean activo;
-
-	public String getNombre() {
-		return nombre;
-	}
-
-	public void setNombre(String nombre) {
-		this.nombre = nombre;
-	}
-
-	public String getDescripcion() {
-		return descripcion;
-	}
-
-	public void setDescripcion(String descripcion) {
-		this.descripcion = descripcion;
-	}
-
-	public Boolean getActivo() {
-		return activo;
-	}
-
-	public void setActivo(Boolean activo) {
-		this.activo = activo;
-	}
 }

@@ -5,10 +5,14 @@ import java.time.LocalDateTime;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoObjeto;
 import pe.edu.unamba.refindcampus.staticdata.EnumTipoObjeto;
 
+@Getter
+@Setter
 public class RequestObjetoCreate {
 
 	@NotBlank(message = "El titulo es obligatorio")
@@ -38,76 +42,4 @@ public class RequestObjetoCreate {
 
 	@Size(max = 500, message = "La URL de imagen no debe superar 500 caracteres")
 	private String imagenUrl;
-
-	public String getTitulo() {
-		return titulo;
-	}
-
-	public void setTitulo(String titulo) {
-		this.titulo = titulo;
-	}
-
-	public String getDescripcion() {
-		return descripcion;
-	}
-
-	public void setDescripcion(String descripcion) {
-		this.descripcion = descripcion;
-	}
-
-	public EnumTipoObjeto getTipo() {
-		return tipo;
-	}
-
-	public void setTipo(EnumTipoObjeto tipo) {
-		this.tipo = tipo;
-	}
-
-	public Long getCategoriaId() {
-		return categoriaId;
-	}
-
-	public void setCategoriaId(Long categoriaId) {
-		this.categoriaId = categoriaId;
-	}
-
-	public Long getUsuarioId() {
-		return usuarioId;
-	}
-
-	public void setUsuarioId(Long usuarioId) {
-		this.usuarioId = usuarioId;
-	}
-
-	public LocalDateTime getFechaEvento() {
-		return fechaEvento;
-	}
-
-	public void setFechaEvento(LocalDateTime fechaEvento) {
-		this.fechaEvento = fechaEvento;
-	}
-
-	public String getLugar() {
-		return lugar;
-	}
-
-	public void setLugar(String lugar) {
-		this.lugar = lugar;
-	}
-
-	public EnumEstadoObjeto getEstado() {
-		return estado;
-	}
-
-	public void setEstado(EnumEstadoObjeto estado) {
-		this.estado = estado;
-	}
-
-	public String getImagenUrl() {
-		return imagenUrl;
-	}
-
-	public void setImagenUrl(String imagenUrl) {
-		this.imagenUrl = imagenUrl;
-	}
 }
