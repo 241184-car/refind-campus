@@ -40,7 +40,7 @@ function montar(opciones: { id?: string | null; admin?: boolean; getById?: any; 
   };
   const categoriaService = { getAll: opciones.categorias ?? vi.fn(() => of(categorias)) };
   const keycloak = { hasRole: vi.fn((rol: string) => !!opciones.admin && rol === 'ADMIN') };
-  const router = { navigate: vi.fn() };
+  const router = { navigate: vi.fn(() => Promise.resolve(true)) };
   const message = { add: vi.fn() };
   const id = opciones.id === undefined ? null : opciones.id;
 

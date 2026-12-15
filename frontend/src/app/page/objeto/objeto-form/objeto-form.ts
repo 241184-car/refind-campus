@@ -186,7 +186,7 @@ export class ObjetoForm implements OnInit {
         next: () => {
           this.loading = false;
           this.messageService.add({ severity: 'success', summary: 'Actualizado', detail: 'Objeto actualizado correctamente.' });
-          this.router.navigate(['/objetos', this.objectId]);
+          this.irAlDetalle(this.objectId!);
         },
         error: () => {
           this.loading = false;
@@ -209,7 +209,7 @@ export class ObjetoForm implements OnInit {
         next: (objeto: Objeto) => {
           this.loading = false;
           this.messageService.add({ severity: 'success', summary: 'Registrado', detail: 'Objeto registrado correctamente.' });
-          this.router.navigate(['/objetos', objeto.id]);
+          this.irAlDetalle(objeto.id);
         },
         error: () => {
           this.loading = false;
@@ -217,6 +217,12 @@ export class ObjetoForm implements OnInit {
         }
       });
     }
+  }
+
+  private irAlDetalle(objetoId: number): void {
+    this.router.navigate(['/objetos', objetoId]).catch(() => {
+      this.error = 'El objeto se guardó, pero no se pudo abrir su detalle.';
+    });
   }
 
   private toDateTimeLocal(value: string): string {

@@ -105,7 +105,13 @@ export class ObjetoDetail implements OnInit {
         this.objetoService.delete(this.objeto!.id).subscribe({
           next: () => {
             this.messageService.add({ severity: 'success', summary: 'Eliminado', detail: 'Objeto eliminado correctamente.' });
-            this.router.navigate(['/objetos']);
+            this.router.navigate(['/objetos']).catch(() => {
+              this.messageService.add({
+                severity: 'warn',
+                summary: 'Navegación',
+                detail: 'El objeto se eliminó, pero no se pudo volver al listado.'
+              });
+            });
           },
           error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'No se pudo eliminar el objeto.' })
         });
