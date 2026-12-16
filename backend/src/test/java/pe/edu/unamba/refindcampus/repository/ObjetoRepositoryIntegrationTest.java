@@ -12,6 +12,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import pe.edu.unamba.refindcampus.entity.EntityObjeto;
@@ -89,5 +90,39 @@ class ObjetoRepositoryIntegrationTest {
 		assertThat(page.getContent()).hasSize(2);
 		assertThat(page.getTotalElements()).isEqualTo(3);
 		assertThat(page.getContent().get(0).getTitulo()).isEqualTo("Objeto 1");
+	}
+
+	@Test
+	void combinesTextAlternativesWithStructuredFiltersAndCountsMatches() {
+		guardar("Mochila azul", "Cerca del aula", 1L);
+		guardar("Bolso", "Junto a una MOCHILA", 1L);
+		guardar("Mochila gris", "En la entrada", 2L);
+		guardar("Cuaderno", "Sin identificar", 1L);
+
+		var result = repositoryObjeto.findAllByFilters(1L, EnumTipoObjeto.PERDIDO,
+				EnumEstadoObjeto.REGISTRADO, " mochila ", PageRequest.of(0, 1, Sort.by("titulo")));
+
+		assertThat(result.getContent()).extracting(EntityObjeto::getTitulo).containsExactly("Bolso");
+		assertThat(result.getTotalElements()).isEqualTo(2);
+		assertThat(repositoryObjeto.findAllByFilters(null, null, null, "mochila",
+				Pageable.unpaged()).getContent())
+				.extracting(EntityObjeto::getTitulo).containsExactlyInAnyOrder("Mochila azul", "Bolso", "Mochila gris");
+		assertThat(repositoryObjeto.findAllByFilters(null, null, null, "%_",
+				Pageable.unpaged()).getContent()).isEmpty();
+	}
+
+	private void guardar(String titulo, String descripcion, Long categoriaId) {
+		EntityObjeto objeto = new EntityObjeto();
+		objeto.setTitulo(titulo);
+		objeto.setDescripcion(descripcion);
+		objeto.setTipo(EnumTipoObjeto.PERDIDO);
+		objeto.setCategoriaId(categoriaId);
+		objeto.setUsuarioId(1L);
+		objeto.setFechaEvento(LocalDateTime.now());
+		objeto.setLugar("Campus");
+		objeto.setEstado(EnumEstadoObjeto.REGISTRADO);
+		objeto.setFechaRegistro(LocalDateTime.now());
+		objeto.setFechaActualizacion(LocalDateTime.now());
+		repositoryObjeto.save(objeto);
 	}
 }

@@ -28,8 +28,9 @@ class ReclamacionControllerTest {
 
 	@Test
 	void getAllReturnsOk() {
-		when(businessReclamacion.getAll(null, null, null)).thenReturn(List.of());
-		assertEquals(HttpStatus.OK, reclamacionController.getAll(null, null, null, adminJwt()).getStatusCode());
+		Jwt jwt = adminJwt();
+		when(businessReclamacion.getAll(null, null, null, jwt)).thenReturn(List.of());
+		assertEquals(HttpStatus.OK, reclamacionController.getAll(null, null, null, jwt).getStatusCode());
 	}
 
 	@Test
@@ -39,8 +40,9 @@ class ReclamacionControllerTest {
 		entity.setObjetoId(1L);
 		entity.setUsuarioId(1L);
 		entity.setMensaje("Mensaje");
-		when(businessReclamacion.getById(1L)).thenReturn(entity);
-		assertEquals(HttpStatus.OK, reclamacionController.getById(1L, adminJwt()).getStatusCode());
+		Jwt jwt = adminJwt();
+		when(businessReclamacion.getById(1L, jwt)).thenReturn(entity);
+		assertEquals(HttpStatus.OK, reclamacionController.getById(1L, jwt).getStatusCode());
 	}
 
 	private Jwt adminJwt() {

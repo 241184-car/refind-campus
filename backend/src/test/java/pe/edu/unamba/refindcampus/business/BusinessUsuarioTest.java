@@ -3,6 +3,8 @@ package pe.edu.unamba.refindcampus.business;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
@@ -16,6 +18,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -50,7 +53,7 @@ class BusinessUsuarioTest {
 	}
 
 	@Test
-	void getOrCreateFromJwtSyncsTelefonoWhenEmpty() {
+	void getOrCreateFromJwtPreservesExistingProfile() {
 		EntityUsuario existing = new EntityUsuario();
 		existing.setId(1L);
 		existing.setKeycloakId("kc-jon");
@@ -59,26 +62,42 @@ class BusinessUsuarioTest {
 		existing.setEmail("jon@test.com");
 		existing.setTelefono(null);
 		existing.setRol(EnumRolUsuario.ESTUDIANTE);
-		existing.setEstado(EnumEstadoUsuario.ACTIVO);
+		existing.setEstado(EnumEstadoUsuario.INACTIVO);
 		existing.setFechaRegistro(LocalDateTime.now());
 		existing.setFechaActualizacion(LocalDateTime.now());
 
 		when(repositoryUsuario.findByKeycloakId("kc-jon")).thenReturn(Optional.of(existing));
-		when(repositoryUsuario.save(existing)).thenReturn(existing);
 
 		Jwt jwt = Jwt.withTokenValue("token")
 				.header("alg", "none")
 				.subject("kc-jon")
-				.claim("given_name", "Jon")
+				.claim("given_name", "Nombre del token")
 				.claim("family_name", "Doe")
 				.claim("email", "jon@test.com")
-				.claim("telefono", "929299540")
-				.claim("realm_access", Map.of("roles", List.of("ESTUDIANTE")))
+				.claim("telefono", "000000000")
+				.claim("realm_access", Map.of("roles", List.of("ADMIN")))
 				.build();
 
 		EntityUsuario result = businessUsuario.getOrCreateFromJwt(jwt);
 
-		assertEquals("929299540", result.getTelefono());
-		verify(repositoryUsuario).save(existing);
+		assertEquals("Jon", result.getNombre());
+		assertEquals(null, result.getTelefono());
+		assertEquals(EnumEstadoUsuario.INACTIVO, result.getEstado());
+		assertEquals(EnumRolUsuario.ESTUDIANTE, result.getRol());
+		verify(repositoryUsuario, never()).saveAndFlush(any());
+	}
+
+	@Test
+	void returnsTheProfileInsertedByAConcurrentRequestForTheSameSubject() {
+		EntityUsuario existing = new EntityUsuario();
+		existing.setId(1L);
+		existing.setKeycloakId("kc-concurrente");
+		when(repositoryUsuario.findByKeycloakId("kc-concurrente"))
+				.thenReturn(Optional.empty(), Optional.of(existing));
+		when(repositoryUsuario.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicado"));
+
+		Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("kc-concurrente").build();
+
+		assertEquals(existing, businessUsuario.getOrCreateFromJwt(jwt));
 	}
 }
