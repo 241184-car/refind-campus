@@ -212,6 +212,7 @@ export class ReclamacionList implements OnInit {
   }
 
   aprobar(reclamacion: Reclamacion): void {
+    if (!this.isAdmin) return;
     const request: ReclamacionResolverRequest = { estado: 'APROBADA' };
     this.reclamacionFacade.resolver(reclamacion.id, request).subscribe({
       next: () => {
@@ -223,6 +224,7 @@ export class ReclamacionList implements OnInit {
   }
 
   rechazar(reclamacion: Reclamacion): void {
+    if (!this.isAdmin) return;
     const request: ReclamacionResolverRequest = { estado: 'RECHAZADA' };
     this.reclamacionFacade.resolver(reclamacion.id, request).subscribe({
       next: () => {

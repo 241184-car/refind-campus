@@ -7,6 +7,7 @@ import { Coincidencia, CoincidenciaCreateRequest, CoincidenciaEstadoPatchRequest
 import { Objeto } from '../../../models/objeto.model';
 import { CoincidenciaFacade } from '../../../facade/coincidencia.facade';
 import { ObjetoFacade } from '../../../facade/objeto.facade';
+import { KeycloakService } from '../../../services/keycloak.service';
 
 @Component({
   selector: 'app-coincidencia-list',
@@ -53,7 +54,9 @@ import { ObjetoFacade } from '../../../facade/objeto.facade';
                 <th class="px-4 py-3">Encontrado</th>
                 <th class="px-4 py-3">Puntaje</th>
                 <th class="px-4 py-3">Estado</th>
-                <th class="px-4 py-3">Acciones</th>
+                @if (esAdministrador) {
+                  <th class="px-4 py-3">Acciones</th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -67,17 +70,21 @@ import { ObjetoFacade } from '../../../facade/objeto.facade';
                       {{ c.estado }}
                     </span>
                   </td>
+                  @if (esAdministrador) {
                   <td class="px-4 py-3">
                     <div class="flex flex-wrap gap-2">
-                      <button (click)="confirmar(c)" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700">Confirmar</button>
-                      <button (click)="rechazar(c)" class="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700">Rechazar</button>
-                      <button (click)="eliminar(c)" class="rounded-lg border border-red-600 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50">Eliminar</button>
+                      @if (c.estado === 'SUGERIDA') {
+                        <button type="button" (click)="confirmar(c)" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700">Confirmar</button>
+                        <button type="button" (click)="rechazar(c)" class="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700">Rechazar</button>
+                      }
+                      <button type="button" (click)="eliminar(c)" class="rounded-lg border border-red-600 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50">Eliminar</button>
                     </div>
                   </td>
+                  }
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="5" class="px-4 py-10 text-center text-slate-500">No hay coincidencias registradas.</td>
+                  <td [attr.colspan]="esAdministrador ? 5 : 4" class="px-4 py-10 text-center text-slate-500">No hay coincidencias registradas.</td>
                 </tr>
               }
             </tbody>
@@ -102,13 +109,18 @@ export class CoincidenciaList implements OnInit {
     private coincidenciaFacade: CoincidenciaFacade,
     private objetoFacade: ObjetoFacade,
     private confirmationService: ConfirmationService,
-    private messageService: MessageService
+    private messageService: MessageService,
+    private keycloakService: KeycloakService
   ) {
     this.form = this.fb.group({
       objetoPerdidoId: [null as number | null, Validators.required],
       objetoEncontradoId: [null as number | null, Validators.required],
       puntaje: [0]
     });
+  }
+
+  get esAdministrador(): boolean {
+    return this.keycloakService.isAuthenticated() && this.keycloakService.hasRole('ADMIN');
   }
 
   ngOnInit(): void {
@@ -163,6 +175,7 @@ export class CoincidenciaList implements OnInit {
   }
 
   confirmar(coincidencia: Coincidencia): void {
+    if (!this.esAdministrador || coincidencia.estado !== 'SUGERIDA') return;
     const request: CoincidenciaEstadoPatchRequest = { estado: 'CONFIRMADA' };
     this.coincidenciaFacade.updateEstado(coincidencia.id, request).subscribe({
       next: () => {
@@ -174,6 +187,7 @@ export class CoincidenciaList implements OnInit {
   }
 
   rechazar(coincidencia: Coincidencia): void {
+    if (!this.esAdministrador || coincidencia.estado !== 'SUGERIDA') return;
     const request: CoincidenciaEstadoPatchRequest = { estado: 'RECHAZADA' };
     this.coincidenciaFacade.updateEstado(coincidencia.id, request).subscribe({
       next: () => {
@@ -185,11 +199,13 @@ export class CoincidenciaList implements OnInit {
   }
 
   eliminar(coincidencia: Coincidencia): void {
+    if (!this.esAdministrador) return;
     this.confirmationService.confirm({
       message: '¿Desea eliminar esta coincidencia?',
       header: 'Confirmación',
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
+        if (!this.esAdministrador) return;
         this.coincidenciaFacade.delete(coincidencia.id).subscribe({
           next: () => {
             this.messageService.add({ severity: 'success', summary: 'Eliminada', detail: 'Coincidencia eliminada.' });

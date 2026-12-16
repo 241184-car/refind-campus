@@ -2,22 +2,19 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 
-import { AuthService } from '../services/auth.service';
 import { MessageService } from 'primeng/api';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const messageService = inject(MessageService);
-  const authService = inject(AuthService);
 
   return next(req).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse) {
         if (error.status === 401) {
-          authService.clear();
           messageService.add({
             severity: 'warn',
             summary: 'No autorizado',
-            detail: 'La solicitud no esta autorizada. La integracion con Keycloak se completara en una etapa posterior.'
+            detail: 'La API rechazó la autenticación. Si estás realizando una acción protegida, vuelve a iniciar sesión.'
           });
         } else if (error.status === 403) {
           messageService.add({

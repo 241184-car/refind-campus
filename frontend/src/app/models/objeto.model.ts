@@ -21,7 +21,6 @@ export interface ObjetoCreateRequest {
   descripcion: string;
   tipo: TipoObjeto;
   categoriaId: number;
-  usuarioId: number;
   fechaEvento: string;
   lugar: string;
   estado?: EstadoObjeto | null;
@@ -33,10 +32,9 @@ export interface ObjetoUpdateRequest {
   descripcion: string;
   tipo: TipoObjeto;
   categoriaId: number;
-  usuarioId: number;
   fechaEvento: string;
   lugar: string;
-  estado: EstadoObjeto;
+  estado?: EstadoObjeto;
   imagenUrl?: string | null;
 }
 
@@ -45,7 +43,6 @@ export interface ObjetoPatchRequest {
   descripcion?: string | null;
   tipo?: TipoObjeto | null;
   categoriaId?: number | null;
-  usuarioId?: number | null;
   fechaEvento?: string | null;
   lugar?: string | null;
   estado?: EstadoObjeto | null;
@@ -53,6 +50,7 @@ export interface ObjetoPatchRequest {
 }
 
 export interface ObjetoFiltros {
+  q?: string;
   categoriaId?: number | null;
   tipo?: TipoObjeto | null;
   estado?: EstadoObjeto | null;

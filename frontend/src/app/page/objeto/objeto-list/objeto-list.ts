@@ -1,12 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
+import { of, Subscription, switchMap, timer } from 'rxjs';
 
 import { CategoriaService } from '../../../services/categoria.service';
 import { ObjetoService } from '../../../services/objeto.service';
+import { ObjetoPermisosService } from '../../../services/objeto-permisos.service';
 import { Categoria } from '../../../models/categoria.model';
 import { Objeto, ObjetoFiltros, TipoObjeto, EstadoObjeto } from '../../../models/objeto.model';
+import { Usuario } from '../../../models/usuario.model';
 
 @Component({
   selector: 'app-objeto-list',
@@ -24,7 +27,7 @@ import { Objeto, ObjetoFiltros, TipoObjeto, EstadoObjeto } from '../../../models
 
       <div class="rounded-3xl bg-white p-6 shadow-sm">
         <div class="grid gap-3 md:grid-cols-4">
-          <input [(ngModel)]="busqueda" placeholder="Buscar por título o descripción" class="rounded-xl border border-slate-300 px-4 py-2.5" />
+          <input [ngModel]="busqueda" (ngModelChange)="buscar($event)" placeholder="Buscar por título o descripción" class="rounded-xl border border-slate-300 px-4 py-2.5" />
           <select class="rounded-xl border border-slate-300 px-4 py-2.5" [(ngModel)]="filtros.categoriaId" (ngModelChange)="cargar()">
             <option [ngValue]="null">Todas las categorías</option>
             <option *ngFor="let c of categorias" [ngValue]="c.id">{{ c.nombre }}</option>
@@ -49,11 +52,11 @@ import { Objeto, ObjetoFiltros, TipoObjeto, EstadoObjeto } from '../../../models
         <div class="rf-card p-8 text-center text-slate-500">Cargando objetos...</div>
       } @else if (error) {
         <div class="rounded-3xl border border-red-200 bg-red-50 p-6 text-red-700">{{ error }}</div>
-      } @else if (objetosFiltrados.length === 0) {
+      } @else if (objetos.length === 0) {
         <div class="rf-empty p-10 text-center text-slate-500">No se encontraron objetos con los filtros seleccionados.</div>
       } @else {
         <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          @for (objeto of objetosFiltrados; track objeto.id) {
+          @for (objeto of objetos; track objeto.id) {
             <article class="rf-card overflow-hidden transition hover:-translate-y-1 hover:shadow-md">
               <div class="h-36 bg-gradient-to-br from-[#EAF3FC] to-[#DCEAF8] p-5">
                 <div class="flex h-full items-end justify-between">
@@ -73,7 +76,9 @@ import { Objeto, ObjetoFiltros, TipoObjeto, EstadoObjeto } from '../../../models
                 </div>
                 <div class="mt-5 flex gap-2">
                   <a [routerLink]="['/objetos', objeto.id]" class="rf-btn-primary px-3 py-2 text-xs">Ver detalle</a>
-                  <a [routerLink]="['/objetos', objeto.id, 'editar']" class="rf-btn-secondary px-3 py-2 text-xs">Editar</a>
+                  @if (puedeGestionar(objeto)) {
+                    <a [routerLink]="['/objetos', objeto.id, 'editar']" class="rf-btn-secondary px-3 py-2 text-xs">Editar</a>
+                  }
                 </div>
               </div>
             </article>
@@ -83,18 +88,20 @@ import { Objeto, ObjetoFiltros, TipoObjeto, EstadoObjeto } from '../../../models
     </section>
   `
 })
-export class ObjetoList implements OnInit {
+export class ObjetoList implements OnInit, OnDestroy {
   objetos: Objeto[] = [];
   categorias: Categoria[] = [];
   loading = false;
   error: string | null = null;
   busqueda = '';
   filtros: ObjetoFiltros = {};
+  usuarioActual: Usuario | null = null;
+  private carga?: Subscription;
 
   constructor(
     private objetoService: ObjetoService,
     private categoriaService: CategoriaService,
-    private router: Router
+    private objetoPermisosService: ObjetoPermisosService
   ) {}
 
   ngOnInit(): void {
@@ -102,13 +109,30 @@ export class ObjetoList implements OnInit {
       next: (data) => (this.categorias = data),
       error: () => (this.categorias = [])
     });
+    this.objetoPermisosService.getUsuarioActual().subscribe({
+      next: (usuario) => (this.usuarioActual = usuario),
+      error: () => (this.usuarioActual = null)
+    });
     this.cargar();
   }
 
-  cargar(): void {
+  buscar(texto: string): void {
+    this.busqueda = texto;
+    this.cargar(250);
+  }
+
+  ngOnDestroy(): void {
+    this.carga?.unsubscribe();
+  }
+
+  cargar(espera = 0): void {
+    this.carga?.unsubscribe();
     this.loading = true;
     this.error = null;
-    this.objetoService.getAll(this.filtros).subscribe({
+    const filtros = { ...this.filtros, q: this.busqueda };
+    this.carga = (espera ? timer(espera) : of(0)).pipe(
+      switchMap(() => this.objetoService.getAll(filtros))
+    ).subscribe({
       next: (data) => {
         this.objetos = data;
         this.loading = false;
@@ -120,21 +144,15 @@ export class ObjetoList implements OnInit {
     });
   }
 
-  get objetosFiltrados(): Objeto[] {
-    const texto = this.busqueda.trim().toLowerCase();
-    if (!texto) {
-      return this.objetos;
-    }
-    return this.objetos.filter((objeto) =>
-      `${objeto.titulo} ${objeto.descripcion}`.toLowerCase().includes(texto)
-    );
-  }
-
   tipoClass(tipo: TipoObjeto): string {
     return tipo === 'PERDIDO' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
   }
 
   categoriaNombre(id: number): string {
     return this.categorias.find((categoria) => categoria.id === id)?.nombre ?? 'Sin categoría';
+  }
+
+  puedeGestionar(objeto: Objeto): boolean {
+    return this.objetoPermisosService.puedeGestionarCon(objeto.usuarioId, this.usuarioActual);
   }
 }

@@ -32,4 +32,16 @@ describe('ObjetoService', () => {
     expect(req.request.method).toBe('GET');
     req.flush({ id: 1, titulo: 'Objeto', descripcion: 'Desc', tipo: 'PERDIDO', categoriaId: 1, usuarioId: 1, fechaEvento: '2026-01-01T10:00:00', lugar: 'Aula', estado: 'REGISTRADO' });
   });
+
+  it('envía juntos los cuatro filtros, sin cambiar el contrato de respuesta', () => {
+    service.getAll({ categoriaId: 4, tipo: 'PERDIDO', estado: 'REGISTRADO', q: ' mochila ' })
+      .subscribe(items => expect(items.map(item => item.id)).toEqual([7]));
+    const req = httpMock.expectOne(request => request.url === `${environment.urlBase}/api/objetos`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('categoriaId')).toBe('4');
+    expect(req.request.params.get('tipo')).toBe('PERDIDO');
+    expect(req.request.params.get('estado')).toBe('REGISTRADO');
+    expect(req.request.params.get('q')).toBe('mochila');
+    req.flush([{ id: 7 }]);
+  });
 });

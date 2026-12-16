@@ -5,6 +5,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { Reclamacion } from '../../../models/reclamacion.model';
 import { ReclamacionFacade } from '../../../facade/reclamacion.facade';
+import { KeycloakService } from '../../../services/keycloak.service';
 
 @Component({
   selector: 'app-reclamacion-detail',
@@ -58,8 +59,10 @@ import { ReclamacionFacade } from '../../../facade/reclamacion.facade';
           </dl>
 
           <div class="mt-8 flex flex-wrap gap-3">
-            <button (click)="resolver('APROBADA')" class="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white transition hover:bg-emerald-700">Aprobar</button>
-            <button (click)="resolver('RECHAZADA')" class="rounded-lg bg-amber-600 px-4 py-2 font-semibold text-white transition hover:bg-amber-700">Rechazar</button>
+            @if (isAdmin) {
+              <button (click)="resolver('APROBADA')" class="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white transition hover:bg-emerald-700">Aprobar</button>
+              <button (click)="resolver('RECHAZADA')" class="rounded-lg bg-amber-600 px-4 py-2 font-semibold text-white transition hover:bg-amber-700">Rechazar</button>
+            }
             <a routerLink="/reclamaciones" class="rf-btn-secondary">Volver</a>
           </div>
         </div>
@@ -71,15 +74,18 @@ export class ReclamacionDetail implements OnInit {
   reclamacion: Reclamacion | null = null;
   loading = false;
   error: string | null = null;
+  isAdmin = false;
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private reclamacionFacade: ReclamacionFacade,
+    private keycloakService: KeycloakService,
     private messageService: MessageService
   ) {}
 
   ngOnInit(): void {
+    this.isAdmin = this.keycloakService.hasRole('ADMIN');
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.loading = true;
     this.reclamacionFacade.getById(id).subscribe({
@@ -95,7 +101,7 @@ export class ReclamacionDetail implements OnInit {
   }
 
   resolver(estado: 'APROBADA' | 'RECHAZADA'): void {
-    if (!this.reclamacion) return;
+    if (!this.reclamacion || !this.isAdmin) return;
     this.reclamacionFacade.resolver(this.reclamacion.id, { estado }).subscribe({
       next: (data: Reclamacion) => {
         this.reclamacion = data;

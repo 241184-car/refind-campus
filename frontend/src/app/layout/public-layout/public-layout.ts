@@ -33,8 +33,10 @@ import { KeycloakService } from '../../services/keycloak.service';
                    class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-[#1769AA]">Dashboard</a>
                 <a routerLink="/usuarios" routerLinkActive="bg-[#EAF3FC] text-[#1769AA]"
                    class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-[#1769AA]">Usuarios</a>
+              }
+              @if (keycloakService.hasRole('ADMIN') || keycloakService.hasRole('ESTUDIANTE')) {
                 <a routerLink="/categorias" routerLinkActive="bg-[#EAF3FC] text-[#1769AA]"
-                   class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-[#1769AA]">Categorías</a>
+                    class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-[#1769AA]">Categorías</a>
               }
               <a routerLink="/coincidencias" routerLinkActive="bg-[#EAF3FC] text-[#1769AA]"
                  class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-[#1769AA]">Coincidencias</a>

@@ -5,9 +5,10 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MessageService } from 'primeng/api';
 
 import { CategoriaService } from '../../../services/categoria.service';
+import { KeycloakService } from '../../../services/keycloak.service';
 import { ObjetoService } from '../../../services/objeto.service';
 import { Categoria } from '../../../models/categoria.model';
-import { Objeto, TipoObjeto } from '../../../models/objeto.model';
+import { EstadoObjeto, Objeto, TipoObjeto } from '../../../models/objeto.model';
 
 @Component({
   selector: 'app-objeto-form',
@@ -40,27 +41,28 @@ import { Objeto, TipoObjeto } from '../../../models/objeto.model';
             </select>
           </div>
 
-          <div>
-            <label class="mb-1 block text-sm font-semibold text-slate-700">Estado</label>
-            <select formControlName="estado" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
-              <option value="REGISTRADO">Registrado</option>
-              <option value="EN_REVISION">En revisión</option>
-              <option value="COINCIDENCIA">Coincidencia</option>
-              <option value="RECLAMADO">Reclamado</option>
-              <option value="CERRADO">Cerrado</option>
-            </select>
-          </div>
+          @if (editMode && estadoOriginal && keycloakService.hasRole('ADMIN')) {
+            <div>
+              <label for="estadoObjeto" class="mb-1 block text-sm font-semibold text-slate-700">Estado</label>
+              <select id="estadoObjeto" formControlName="estado" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
+                <option [value]="estadoOriginal">{{ estadoOriginal }}</option>
+                @if (estadoOriginal === 'REGISTRADO') {
+                  <option value="EN_REVISION">En revisión</option>
+                } @else if (estadoOriginal === 'EN_REVISION') {
+                  <option value="REGISTRADO">Registrado</option>
+                }
+                @if (estadoOriginal !== 'CERRADO') {
+                  <option value="CERRADO">Cerrado</option>
+                }
+              </select>
+            </div>
+          }
 
           <div>
             <label class="mb-1 block text-sm font-semibold text-slate-700">Categoría</label>
             <select formControlName="categoriaId" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
               <option *ngFor="let c of categorias" [value]="c.id">{{ c.nombre }}</option>
             </select>
-          </div>
-
-          <div>
-            <label class="mb-1 block text-sm font-semibold text-slate-700">Usuario</label>
-            <input type="number" formControlName="usuarioId" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
           </div>
 
           <div>
@@ -97,6 +99,7 @@ import { Objeto, TipoObjeto } from '../../../models/objeto.model';
 export class ObjetoForm implements OnInit {
   editMode = false;
   objectId: number | null = null;
+  estadoOriginal: EstadoObjeto | null = null;
   categorias: Categoria[] = [];
   loading = false;
   error: string | null = null;
@@ -109,7 +112,8 @@ export class ObjetoForm implements OnInit {
     private router: Router,
     private objetoService: ObjetoService,
     private categoriaService: CategoriaService,
-    private messageService: MessageService
+    private messageService: MessageService,
+    public keycloakService: KeycloakService
   ) {
     this.form = this.fb.group({
       titulo: ['', Validators.required],
@@ -117,7 +121,6 @@ export class ObjetoForm implements OnInit {
       tipo: ['PERDIDO' as TipoObjeto, Validators.required],
       estado: ['REGISTRADO'],
       categoriaId: [null as number | null, Validators.required],
-      usuarioId: [1, Validators.required],
       fechaEvento: ['', Validators.required],
       lugar: ['', Validators.required],
       imagenUrl: ['']
@@ -142,13 +145,13 @@ export class ObjetoForm implements OnInit {
   }
 
   patchForm(objeto: Objeto): void {
+    this.estadoOriginal = objeto.estado;
     this.form.patchValue({
       titulo: objeto.titulo,
       descripcion: objeto.descripcion,
       tipo: objeto.tipo,
       estado: objeto.estado,
       categoriaId: objeto.categoriaId,
-      usuarioId: objeto.usuarioId,
       fechaEvento: this.toDateTimeLocal(objeto.fechaEvento),
       lugar: objeto.lugar,
       imagenUrl: objeto.imagenUrl || ''
@@ -176,13 +179,14 @@ export class ObjetoForm implements OnInit {
         descripcion: value.descripcion!,
         tipo: value.tipo as TipoObjeto,
         categoriaId: Number(value.categoriaId),
-        usuarioId: Number(value.usuarioId),
         fechaEvento: this.toIso(value.fechaEvento!),
         lugar: value.lugar!,
-        estado: (value.estado || 'REGISTRADO') as any,
+        estado: this.keycloakService.hasRole('ADMIN') && value.estado !== this.estadoOriginal
+          ? value.estado as EstadoObjeto
+          : undefined,
         imagenUrl: value.imagenUrl || null
       };
-      this.objetoService.update(this.objectId, request as any).subscribe({
+      this.objetoService.update(this.objectId, request).subscribe({
         next: () => {
           this.loading = false;
           this.messageService.add({ severity: 'success', summary: 'Actualizado', detail: 'Objeto actualizado correctamente.' });
@@ -199,13 +203,11 @@ export class ObjetoForm implements OnInit {
         descripcion: value.descripcion!,
         tipo: value.tipo as TipoObjeto,
         categoriaId: Number(value.categoriaId),
-        usuarioId: Number(value.usuarioId),
         fechaEvento: this.toIso(value.fechaEvento!),
         lugar: value.lugar!,
-        estado: (value.estado || 'REGISTRADO') as any,
         imagenUrl: value.imagenUrl || null
       };
-      this.objetoService.create(request as any).subscribe({
+      this.objetoService.create(request).subscribe({
         next: (objeto: Objeto) => {
           this.loading = false;
           this.messageService.add({ severity: 'success', summary: 'Registrado', detail: 'Objeto registrado correctamente.' });

@@ -13,6 +13,10 @@ export class ObjetoService {
 
   getAll(filtros: ObjetoFiltros = {}): Observable<Objeto[]> {
     let params = new HttpParams();
+    const texto = filtros.q?.trim();
+    if (texto) {
+      params = params.set('q', texto);
+    }
     if (filtros.categoriaId != null) {
       params = params.set('categoriaId', filtros.categoriaId);
     }

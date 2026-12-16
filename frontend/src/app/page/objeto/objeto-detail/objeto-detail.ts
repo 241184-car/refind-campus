@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { ObjetoService } from '../../../services/objeto.service';
+import { ObjetoPermisosService } from '../../../services/objeto-permisos.service';
 import { Objeto } from '../../../models/objeto.model';
 
 @Component({
@@ -56,8 +57,10 @@ import { Objeto } from '../../../models/objeto.model';
               </dl>
 
               <div class="mt-8 flex flex-wrap gap-3">
-                <a [routerLink]="['/objetos', objeto.id, 'editar']" class="rf-btn-primary">Editar</a>
-                <button (click)="eliminar()" class="rf-btn-secondary border-red-600 text-red-700 hover:bg-red-50">Eliminar</button>
+                @if (puedeGestionar) {
+                  <a [routerLink]="['/objetos', objeto.id, 'editar']" class="rf-btn-primary">Editar</a>
+                  <button (click)="eliminar()" class="rf-btn-secondary border-red-600 text-red-700 hover:bg-red-50">Eliminar</button>
+                }
                 <a routerLink="/objetos" class="rf-btn-secondary">Volver</a>
               </div>
             </div>
@@ -71,11 +74,13 @@ export class ObjetoDetail implements OnInit {
   objeto: Objeto | null = null;
   loading = false;
   error: string | null = null;
+  puedeGestionar = false;
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private objetoService: ObjetoService,
+    private objetoPermisosService: ObjetoPermisosService,
     private confirmationService: ConfirmationService,
     private messageService: MessageService
   ) {}
@@ -87,16 +92,26 @@ export class ObjetoDetail implements OnInit {
       next: (data) => {
         this.objeto = data;
         this.loading = false;
+        this.resolverPermisos(data);
       },
       error: () => {
+        this.objeto = null;
+        this.puedeGestionar = false;
         this.error = 'No se pudo cargar el objeto.';
         this.loading = false;
       }
     });
   }
 
+  private resolverPermisos(objeto: Objeto): void {
+    this.objetoPermisosService.puedeGestionar(objeto.usuarioId).subscribe({
+      next: (permitido) => (this.puedeGestionar = permitido),
+      error: () => (this.puedeGestionar = false)
+    });
+  }
+
   eliminar(): void {
-    if (!this.objeto) return;
+    if (!this.objeto || !this.puedeGestionar) return;
     this.confirmationService.confirm({
       message: '¿Desea eliminar este objeto?',
       header: 'Confirmación',

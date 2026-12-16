@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './guards/auth.guard';
+import { objetoEdicionGuard } from './guards/objeto-edicion.guard';
 import { roleGuard } from './guards/role.guard';
 
 export const routes: Routes = [
@@ -29,7 +30,7 @@ export const routes: Routes = [
       },
       {
         path: 'objetos/:id/editar',
-        canActivate: [authGuard],
+        canActivate: [authGuard, objetoEdicionGuard],
         loadComponent: () => import('./page/objeto/objeto-form/objeto-form').then(m => m.ObjetoForm)
       },
       {
@@ -38,7 +39,7 @@ export const routes: Routes = [
       },
       {
         path: 'categorias',
-        canActivate: [authGuard, roleGuard('ADMIN')],
+        canActivate: [authGuard, roleGuard('ADMIN', 'ESTUDIANTE')],
         loadComponent: () => import('./page/categoria/categoria-list/categoria-list').then(m => m.CategoriaList)
       },
       {

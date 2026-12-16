@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { CategoriaService } from '../../../services/categoria.service';
+import { KeycloakService } from '../../../services/keycloak.service';
 import { Categoria, CategoriaCreateRequest, CategoriaUpdateRequest } from '../../../models/categoria.model';
 
 @Component({
@@ -14,11 +15,12 @@ import { Categoria, CategoriaCreateRequest, CategoriaUpdateRequest } from '../..
     <section class="space-y-6">
       <div class="flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 class="text-2xl font-bold text-[#102B50]">Gestión de categorías</h2>
-          <p class="text-slate-600">Organiza las categorías utilizadas para clasificar objetos.</p>
+          <h2 class="text-2xl font-bold text-[#102B50]">{{ esAdministrador ? 'Gestión de categorías' : 'Categorías' }}</h2>
+          <p class="text-slate-600">{{ esAdministrador ? 'Organiza las categorías utilizadas para clasificar objetos.' : 'Consulta las categorías utilizadas para clasificar objetos.' }}</p>
         </div>
       </div>
 
+      @if (esAdministrador) {
       <div class="rf-card p-6">
         <h3 class="text-lg font-semibold text-[#102B50]">{{ editId ? 'Editar categoría' : 'Nueva categoría' }}</h3>
         <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-4 grid gap-4 md:grid-cols-3">
@@ -33,11 +35,13 @@ import { Categoria, CategoriaCreateRequest, CategoriaUpdateRequest } from '../..
             </button>
             <button type="button" (click)="limpiar()" class="rf-btn-secondary">Limpiar</button>
           </div>
-          @if (error) {
-            <div class="md:col-span-3 rounded-2xl border border-red-200 bg-red-50 p-3 text-red-700">{{ error }}</div>
-          }
         </form>
       </div>
+      }
+
+      @if (error) {
+        <div role="alert" class="rounded-2xl border border-red-200 bg-red-50 p-3 text-red-700">{{ error }}</div>
+      }
 
       @if (loadingList) {
         <div class="rf-card p-6 text-slate-500">Cargando categorías...</div>
@@ -54,10 +58,12 @@ import { Categoria, CategoriaCreateRequest, CategoriaUpdateRequest } from '../..
                   {{ categoria.activo ? 'Activa' : 'Inactiva' }}
                 </span>
               </div>
-              <div class="mt-5 flex gap-2">
-                <button (click)="editar(categoria)" class="rf-btn-primary px-3 py-2 text-xs">Editar</button>
-                <button (click)="eliminar(categoria)" class="rf-btn-secondary px-3 py-2 text-xs border-red-600 text-red-700 hover:bg-red-50">Eliminar</button>
-              </div>
+              @if (esAdministrador) {
+                <div class="mt-5 flex gap-2">
+                  <button type="button" (click)="editar(categoria)" class="rf-btn-primary px-3 py-2 text-xs">Editar</button>
+                  <button type="button" (click)="eliminar(categoria)" class="rf-btn-secondary px-3 py-2 text-xs border-red-600 text-red-700 hover:bg-red-50">Eliminar</button>
+                </div>
+              }
             </article>
           } @empty {
             <div class="rf-empty md:col-span-3 p-10 text-center text-slate-500">No hay categorías registradas.</div>
@@ -80,13 +86,18 @@ export class CategoriaList implements OnInit {
     private fb: FormBuilder,
     private categoriaService: CategoriaService,
     private confirmationService: ConfirmationService,
-    private messageService: MessageService
+    private messageService: MessageService,
+    private keycloakService: KeycloakService
   ) {
     this.form = this.fb.group({
       nombre: ['', Validators.required],
       descripcion: [''],
       activo: [true]
     });
+  }
+
+  get esAdministrador(): boolean {
+    return this.keycloakService.isAuthenticated() && this.keycloakService.hasRole('ADMIN');
   }
 
   ngOnInit(): void {
@@ -108,6 +119,7 @@ export class CategoriaList implements OnInit {
   }
 
   editar(categoria: Categoria): void {
+    if (!this.esAdministrador) return;
     this.editId = categoria.id;
     this.form.patchValue({
       nombre: categoria.nombre,
@@ -122,6 +134,7 @@ export class CategoriaList implements OnInit {
   }
 
   guardar(): void {
+    if (!this.esAdministrador) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -171,11 +184,13 @@ export class CategoriaList implements OnInit {
   }
 
   eliminar(categoria: Categoria): void {
+    if (!this.esAdministrador) return;
     this.confirmationService.confirm({
       message: `¿Desea eliminar la categoría "${categoria.nombre}"?`,
       header: 'Confirmación',
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
+        if (!this.esAdministrador) return;
         this.categoriaService.delete(categoria.id).subscribe({
           next: () => {
             this.messageService.add({ severity: 'success', summary: 'Eliminada', detail: 'Categoría eliminada.' });

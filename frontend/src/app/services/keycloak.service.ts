@@ -34,7 +34,11 @@ export class KeycloakService {
   }
 
   getToken(): string | undefined {
-    return this.keycloak?.token;
+    const session = this.keycloak;
+    if (!session?.authenticated || !session.token || session.isTokenExpired(0)) {
+      return undefined;
+    }
+    return session.token;
   }
 
   async updateToken(minValidity = 30): Promise<boolean> {
