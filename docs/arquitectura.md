@@ -44,4 +44,12 @@ Springdoc genera el contrato de la API a partir de los Controllers y DTO. `OpenA
 | Interfaz Swagger UI | `http://localhost:8080/docs` |
 | Documento OpenAPI | `http://localhost:8080/api-docs` |
 
-En el perfil normal, estas rutas quedan bajo la regla general de autenticación de Spring Security. La configuración OpenAPI carece de un esquema Bearer, de modo que el acceso al JSON se comprueba suministrando un JWT mediante la cabecera `Authorization` de un cliente HTTP. Una petición sin token permite comprobar el rechazo esperado; con un token válido se puede contrastar el JSON generado con los Controllers.
+Por defecto, Spring Security exige autenticación para acceder a la documentación. Para una demostración local, habilita el acceso anónimo a las rutas de documentación en el proceso de Spring Boot. Por ejemplo, desde `backend/`, con las variables del datasource ya cargadas:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--refind.openapi.anonymous-access=true"
+```
+
+Con esa opción activa, abre `http://localhost:8080/docs`. Swagger muestra **Authorize** para pegar un token de acceso de Keycloak, sin escribir el prefijo `Bearer`. Para una demostración de solo lectura, ejecuta **GET /api/coincidencias**. Sin token debe devolver `401`; con un token vigente del realm de ReFind Campus debe devolver `200`. Las operaciones administrativas siguen exigiendo `ADMIN`, y los cambios de objetos siguen sujetos a las reglas de propiedad.
+
+El contrato declara `bearerAuth` en las operaciones protegidas y deja como públicas las lecturas de categorías y objetos. Springdoc deriva los esquemas y los tipos de parámetros de los DTO y las firmas de los controladores. Para volver a la política predeterminada, reinicia el backend sin el argumento de acceso anónimo.
