@@ -9,4 +9,6 @@ import pe.edu.unamba.refindcampus.entity.EntityReclamacion;
 public interface RepositoryReclamacion extends JpaRepository<EntityReclamacion, Long>, ReclamacionRepositoryCustom {
 
 	boolean existsByObjetoIdAndUsuarioId(Long objetoId, Long usuarioId);
+
+	boolean existsByObjetoId(Long objetoId);
 }

@@ -11,7 +11,7 @@ import pe.edu.unamba.refindcampus.staticdata.EnumTipoObjeto;
 
 @Getter
 @Setter
-public class RequestObjetoPatch {
+public class RequestObjetoPatch extends RequestObjetoEscritura {
 
 	@Size(min = 1, max = 150, message = "El titulo debe tener entre 1 y 150 caracteres")
 	private String titulo;
@@ -21,8 +21,6 @@ public class RequestObjetoPatch {
 	private EnumTipoObjeto tipo;
 
 	private Long categoriaId;
-
-	private Long usuarioId;
 
 	private LocalDateTime fechaEvento;
 

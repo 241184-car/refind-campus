@@ -1,5 +1,6 @@
 package pe.edu.unamba.refindcampus.dto.request;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -10,6 +11,7 @@ public class RequestReclamacionCreate {
 	private Long objetoId;
 
 	@NotNull(message = "El usuario es obligatorio")
+	@Schema(description = "Campo de compatibilidad del contrato. El servidor lo sustituye por el usuario asociado al JWT.")
 	private Long usuarioId;
 
 	@NotBlank(message = "El mensaje es obligatorio")

@@ -4,9 +4,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -98,17 +100,19 @@ public class BusinessUsuario {
 		return repositoryUsuario.save(entity);
 	}
 
-	@Transactional
+	@Transactional(propagation = Propagation.NOT_SUPPORTED)
 	public EntityUsuario getOrCreateFromJwt(Jwt jwt) {
 		String keycloakId = jwt.getSubject();
-		EntityUsuario entity = repositoryUsuario.findByKeycloakId(keycloakId).orElseGet(EntityUsuario::new);
-		boolean isNew = entity.getId() == null;
-
-		if (isNew) {
-			entity.setKeycloakId(keycloakId);
-			entity.setFechaRegistro(LocalDateTime.now());
+		if (keycloakId == null || keycloakId.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identidad sin identificador");
 		}
+		return repositoryUsuario.findByKeycloakId(keycloakId)
+				.orElseGet(() -> createLocalProfile(jwt, keycloakId));
+	}
 
+	private EntityUsuario createLocalProfile(Jwt jwt, String keycloakId) {
+		EntityUsuario entity = new EntityUsuario();
+		entity.setKeycloakId(keycloakId);
 		String givenName = jwt.getClaimAsString("given_name");
 		String familyName = jwt.getClaimAsString("family_name");
 		String preferredUsername = jwt.getClaimAsString("preferred_username");
@@ -122,31 +126,37 @@ public class BusinessUsuario {
 			entity.setNombre(givenName);
 		} else if (preferredUsername != null && !preferredUsername.isBlank()) {
 			entity.setNombre(preferredUsername);
-		} else if (isNew) {
+		} else {
 			entity.setNombre("Usuario");
 		}
 
 		if (familyName != null && !familyName.isBlank()) {
 			entity.setApellido(familyName);
-		} else if (isNew) {
+		} else {
 			entity.setApellido("Keycloak");
 		}
 
 		if (email != null && !email.isBlank()) {
 			entity.setEmail(email);
-		} else if (isNew) {
+		} else {
 			entity.setEmail(keycloakId + "@keycloak.local");
 		}
 
-		if (telefono != null && !telefono.isBlank()
-				&& (entity.getTelefono() == null || entity.getTelefono().isBlank())) {
+		if (telefono != null && !telefono.isBlank()) {
 			entity.setTelefono(telefono.trim());
 		}
 
 		entity.setRol(mapRole(jwt));
 		entity.setEstado(EnumEstadoUsuario.ACTIVO);
-		entity.setFechaActualizacion(LocalDateTime.now());
-		return repositoryUsuario.save(entity);
+		LocalDateTime now = LocalDateTime.now();
+		entity.setFechaRegistro(now);
+		entity.setFechaActualizacion(now);
+		try {
+			return repositoryUsuario.saveAndFlush(entity);
+		} catch (DataIntegrityViolationException ex) {
+			// La transacción de inserción ya se revirtió. Solo el mismo sub puede reutilizar el perfil.
+			return repositoryUsuario.findByKeycloakId(keycloakId).orElseThrow(() -> ex);
+		}
 	}
 
 	private EnumRolUsuario mapRole(Jwt jwt) {
@@ -160,7 +170,7 @@ public class BusinessUsuario {
 		return EnumRolUsuario.ESTUDIANTE;
 	}
 
-	private boolean isAdmin(Jwt jwt) {
+	boolean isAdmin(Jwt jwt) {
 		Object realmAccessClaim = jwt.getClaim("realm_access");
 		if (realmAccessClaim instanceof Map<?, ?> realmAccess) {
 			Object rolesClaim = realmAccess.get("roles");

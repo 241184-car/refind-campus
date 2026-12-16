@@ -17,4 +17,7 @@ public interface ObjetoRepositoryCustom {
 	List<EntityObjeto> findAllByFilters(Long categoriaId, EnumTipoObjeto tipo, EnumEstadoObjeto estado);
 
 	Page<EntityObjeto> findAllByFilters(Long categoriaId, EnumTipoObjeto tipo, EnumEstadoObjeto estado, Pageable pageable);
+
+	Page<EntityObjeto> findAllByFilters(Long categoriaId, EnumTipoObjeto tipo, EnumEstadoObjeto estado,
+			String texto, Pageable pageable);
 }

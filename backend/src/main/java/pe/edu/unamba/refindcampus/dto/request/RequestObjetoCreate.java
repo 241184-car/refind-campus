@@ -13,7 +13,7 @@ import pe.edu.unamba.refindcampus.staticdata.EnumTipoObjeto;
 
 @Getter
 @Setter
-public class RequestObjetoCreate {
+public class RequestObjetoCreate extends RequestObjetoEscritura {
 
 	@NotBlank(message = "El titulo es obligatorio")
 	@Size(max = 150, message = "El titulo no debe superar 150 caracteres")
@@ -27,9 +27,6 @@ public class RequestObjetoCreate {
 
 	@NotNull(message = "La categoria es obligatoria")
 	private Long categoriaId;
-
-	@NotNull(message = "El usuario es obligatorio")
-	private Long usuarioId;
 
 	@NotNull(message = "La fecha del evento es obligatoria")
 	private LocalDateTime fechaEvento;

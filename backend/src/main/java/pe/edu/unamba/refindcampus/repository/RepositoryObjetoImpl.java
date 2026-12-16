@@ -28,18 +28,26 @@ public class RepositoryObjetoImpl implements ObjetoRepositoryCustom {
 
 	@Override
 	public List<EntityObjeto> findAllByFilters(Long categoriaId, EnumTipoObjeto tipo, EnumEstadoObjeto estado) {
-		return findAllByFilters(categoriaId, tipo, estado, org.springframework.data.domain.Pageable.unpaged()).getContent();
+		return findAllByFilters(categoriaId, tipo, estado, org.springframework.data.domain.Pageable.unpaged())
+			.getContent();
 	}
 
 	@Override
 	public Page<EntityObjeto> findAllByFilters(Long categoriaId, EnumTipoObjeto tipo, EnumEstadoObjeto estado,
 			Pageable pageable) {
+		return findAllByFilters(categoriaId, tipo, estado, null, pageable);
+	}
+
+	@Override
+	public Page<EntityObjeto> findAllByFilters(Long categoriaId, EnumTipoObjeto tipo, EnumEstadoObjeto estado,
+			String texto, Pageable pageable) {
 		CriteriaBuilder cb = entityManager.getCriteriaBuilder();
 
 		CriteriaQuery<EntityObjeto> contentQuery = cb.createQuery(EntityObjeto.class);
 		Root<EntityObjeto> contentRoot = contentQuery.from(EntityObjeto.class);
-		List<Predicate> predicates = ObjetoFilterPredicateBuilder.build(cb, contentRoot, categoriaId, tipo, estado);
-		contentQuery.where(predicates.toArray(new Predicate[0]));
+		List<Predicate> predicates = ObjetoFilterPredicateBuilder.build(cb, contentRoot, categoriaId, tipo, estado,
+				texto);
+		contentQuery.where(cb.and(predicates.toArray(Predicate[]::new)));
 		CriteriaQuerySupport.applySorting(cb, contentQuery, contentRoot, pageable);
 
 		TypedQuery<EntityObjeto> typedQuery = entityManager.createQuery(contentQuery);
@@ -48,7 +56,7 @@ public class RepositoryObjetoImpl implements ObjetoRepositoryCustom {
 
 		long total = pageable.isPaged()
 				? CriteriaQuerySupport.countBy(entityManager, EntityObjeto.class,
-						countRoot -> ObjetoFilterPredicateBuilder.build(cb, countRoot, categoriaId, tipo, estado))
+						countRoot -> ObjetoFilterPredicateBuilder.build(cb, countRoot, categoriaId, tipo, estado, texto))
 				: content.size();
 		return CriteriaQuerySupport.toPage(content, pageable, total);
 	}

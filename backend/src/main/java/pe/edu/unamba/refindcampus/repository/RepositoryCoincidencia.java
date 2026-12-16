@@ -9,4 +9,6 @@ import pe.edu.unamba.refindcampus.entity.EntityCoincidencia;
 public interface RepositoryCoincidencia extends JpaRepository<EntityCoincidencia, Long>, CoincidenciaRepositoryCustom {
 
 	boolean existsByObjetoPerdidoIdAndObjetoEncontradoId(Long objetoPerdidoId, Long objetoEncontradoId);
+
+	boolean existsByObjetoPerdidoIdOrObjetoEncontradoId(Long objetoPerdidoId, Long objetoEncontradoId);
 }

@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,19 +26,23 @@ public class BusinessReclamacion {
 	private final RepositoryReclamacion repositoryReclamacion;
 	private final RepositoryObjeto repositoryObjeto;
 	private final RepositoryUsuario repositoryUsuario;
+	private final BusinessUsuario businessUsuario;
 
 	public BusinessReclamacion(RepositoryReclamacion repositoryReclamacion, RepositoryObjeto repositoryObjeto,
-			RepositoryUsuario repositoryUsuario) {
+			RepositoryUsuario repositoryUsuario, BusinessUsuario businessUsuario) {
 		this.repositoryReclamacion = repositoryReclamacion;
 		this.repositoryObjeto = repositoryObjeto;
 		this.repositoryUsuario = repositoryUsuario;
+		this.businessUsuario = businessUsuario;
 	}
 
-	public List<EntityReclamacion> getAll(EnumEstadoReclamacion estado, Long usuarioId, Long objetoId) {
-		return repositoryReclamacion.findAllByFilters(estado, usuarioId, objetoId);
+	public List<EntityReclamacion> getAll(EnumEstadoReclamacion estado, Long usuarioId, Long objetoId, Jwt jwt) {
+		Long usuarioVisible = businessUsuario.isAdmin(jwt) ? usuarioId : businessUsuario.getOrCreateFromJwt(jwt).getId();
+		return repositoryReclamacion.findAllByFilters(estado, usuarioVisible, objetoId);
 	}
 
-	public List<EntityReclamacion> getByUsuario(Long usuarioId) {
+	public List<EntityReclamacion> getByUsuario(Long usuarioId, Jwt jwt) {
+		verificarAcceso(usuarioId, jwt);
 		return repositoryReclamacion.findAllByFilters(null, usuarioId, null);
 	}
 
@@ -45,20 +50,33 @@ public class BusinessReclamacion {
 		return repositoryReclamacion.findAllByFilters(null, null, objetoId);
 	}
 
-	public EntityReclamacion getById(Long id) {
+	public EntityReclamacion getById(Long id, Jwt jwt) {
+		EntityReclamacion entity = getById(id);
+		verificarAcceso(entity.getUsuarioId(), jwt);
+		return entity;
+	}
+
+	private void verificarAcceso(Long usuarioId, Jwt jwt) {
+		if (!businessUsuario.isAdmin(jwt) && !usuarioId.equals(businessUsuario.getOrCreateFromJwt(jwt).getId())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puede consultar reclamaciones de otro usuario");
+		}
+	}
+
+	private EntityReclamacion getById(Long id) {
 		return repositoryReclamacion.findById(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reclamacion no encontrada"));
 	}
 
 	@Transactional
-	public EntityReclamacion create(RequestReclamacionCreate request) {
+	public EntityReclamacion create(RequestReclamacionCreate request, Jwt jwt) {
+		Long usuarioId = businessUsuario.getOrCreateFromJwt(jwt).getId();
 		if (!repositoryObjeto.existsById(request.getObjetoId())) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Objeto no encontrado");
 		}
-		if (!repositoryUsuario.existsById(request.getUsuarioId())) {
+		if (!repositoryUsuario.existsById(usuarioId)) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado");
 		}
-		if (repositoryReclamacion.existsByObjetoIdAndUsuarioId(request.getObjetoId(), request.getUsuarioId())) {
+		if (repositoryReclamacion.existsByObjetoIdAndUsuarioId(request.getObjetoId(), usuarioId)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe una reclamacion para ese objeto y usuario");
 		}
 
@@ -69,7 +87,7 @@ public class BusinessReclamacion {
 
 		EntityReclamacion entity = new EntityReclamacion();
 		entity.setObjetoId(request.getObjetoId());
-		entity.setUsuarioId(request.getUsuarioId());
+		entity.setUsuarioId(usuarioId);
 		entity.setMensaje(request.getMensaje().trim());
 		entity.setEstado(EnumEstadoReclamacion.PENDIENTE);
 		entity.setFechaReclamacion(LocalDateTime.now());
