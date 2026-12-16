@@ -1,10 +1,19 @@
 package pe.edu.unamba.refindcampus.controller;
 
-import java.util.ArrayList;
+import static pe.edu.unamba.refindcampus.config.OpenApiConfig.BEARER_AUTH;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -30,6 +39,7 @@ import pe.edu.unamba.refindcampus.entity.EntityObjeto;
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoObjeto;
 import pe.edu.unamba.refindcampus.staticdata.EnumTipoObjeto;
 
+@Tag(name = "Objetos")
 @RestController
 @RequestMapping("/api/objetos")
 public class ObjetoController {
@@ -40,58 +50,100 @@ public class ObjetoController {
 		this.businessObjeto = businessObjeto;
 	}
 
+	@Operation(summary = "Listar objetos por categoría, tipo o estado")
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@GetMapping
 	public ResponseEntity<List<ResponseObjeto>> getAll(
 			@RequestParam(required = false) Long categoriaId,
 			@RequestParam(required = false) EnumTipoObjeto tipo,
-			@RequestParam(required = false) EnumEstadoObjeto estado) {
-		List<ResponseObjeto> list = businessObjeto.getAll(categoriaId, tipo, estado).stream()
+			@RequestParam(required = false) EnumEstadoObjeto estado,
+			@Parameter(description = "Texto contenido en el título o la descripción")
+			@RequestParam(name = "q", required = false) String texto) {
+		List<ResponseObjeto> list = businessObjeto.getAll(categoriaId, tipo, estado, texto).stream()
 				.map(this::toResponse).toList();
 		return ResponseEntity.ok(list);
 	}
 
+	@Operation(summary = "Buscar objetos con filtros, paginación y orden")
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@GetMapping("/buscar")
 	public ResponseEntity<Page<ResponseObjeto>> search(
 			@RequestParam(required = false) Long categoriaId,
 			@RequestParam(required = false) EnumTipoObjeto tipo,
 			@RequestParam(required = false) EnumEstadoObjeto estado,
-			@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size,
+			@Parameter(description = "Texto contenido en el título o la descripción")
+			@RequestParam(name = "q", required = false) String texto,
+			@Parameter(description = "Índice de página desde cero") @RequestParam(defaultValue = "0") int page,
+			@Parameter(description = "Número de objetos por página") @RequestParam(defaultValue = "10") int size,
+			@Parameter(description = "Campo y dirección separados por coma, por ejemplo id,asc")
 			@RequestParam(defaultValue = "id,asc") String sort) {
 		org.springframework.data.domain.Pageable pageable = PageRequest.of(page, size, parseSort(sort));
-		Page<EntityObjeto> result = businessObjeto.search(categoriaId, tipo, estado, pageable);
+		Page<EntityObjeto> result = businessObjeto.search(categoriaId, tipo, estado, texto, pageable);
 		return ResponseEntity.ok(result.map(this::toResponse));
 	}
 
+	@Operation(summary = "Consultar un objeto")
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
 	@GetMapping("/{id}")
 	public ResponseEntity<ResponseObjeto> getById(@PathVariable Long id) {
 		EntityObjeto entity = businessObjeto.getById(id);
 		return ResponseEntity.ok(toResponse(entity));
 	}
 
+	@Operation(summary = "Registrar objeto a nombre del usuario autenticado", description = "Requiere autenticación.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "201", description = "Registro creado", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
 	@PostMapping
-	public ResponseEntity<ResponseObjeto> create(@Valid @RequestBody RequestObjetoCreate request) {
-		EntityObjeto created = businessObjeto.create(request);
+	public ResponseEntity<ResponseObjeto> create(@Valid @RequestBody RequestObjetoCreate request,
+			@Parameter(hidden = true) JwtAuthenticationToken authentication) {
+		EntityObjeto created = businessObjeto.create(request, authentication);
 		return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
 	}
 
+	@Operation(summary = "Editar un objeto propio o administrado", description = "Requiere ser propietario o ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
+	@ApiResponse(responseCode = "409", description = "Conflicto con el estado o con datos existentes", content = @Content)
 	@PutMapping("/{id}")
 	public ResponseEntity<ResponseObjeto> update(@PathVariable Long id,
-			@Valid @RequestBody RequestObjetoUpdate request) {
-		EntityObjeto updated = businessObjeto.update(id, request);
+			@Valid @RequestBody RequestObjetoUpdate request, @Parameter(hidden = true) JwtAuthenticationToken authentication) {
+		EntityObjeto updated = businessObjeto.update(id, request, authentication);
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
+	@Operation(summary = "Modificar campos de un objeto propio o administrado", description = "Requiere ser propietario o ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
+	@ApiResponse(responseCode = "409", description = "Conflicto con el estado o con datos existentes", content = @Content)
 	@PatchMapping("/{id}")
 	public ResponseEntity<ResponseObjeto> patch(@PathVariable Long id,
-			@Valid @RequestBody RequestObjetoPatch request) {
-		EntityObjeto updated = businessObjeto.patch(id, request);
+			@Valid @RequestBody RequestObjetoPatch request, @Parameter(hidden = true) JwtAuthenticationToken authentication) {
+		EntityObjeto updated = businessObjeto.patch(id, request, authentication);
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
+	@Operation(summary = "Eliminar un objeto propio o administrado sin historial", description = "Requiere ser propietario o ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "204", description = "Registro eliminado", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
+	@ApiResponse(responseCode = "409", description = "Conflicto con el estado o con datos existentes", content = @Content)
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> delete(@PathVariable Long id) {
-		businessObjeto.delete(id);
+	public ResponseEntity<Void> delete(@PathVariable Long id, @Parameter(hidden = true) JwtAuthenticationToken authentication) {
+		businessObjeto.delete(id, authentication);
 		return ResponseEntity.noContent().build();
 	}
 

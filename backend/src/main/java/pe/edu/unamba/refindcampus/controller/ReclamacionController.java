@@ -1,9 +1,16 @@
 package pe.edu.unamba.refindcampus.controller;
 
+import static pe.edu.unamba.refindcampus.config.OpenApiConfig.BEARER_AUTH;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,7 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 
 import pe.edu.unamba.refindcampus.business.BusinessReclamacion;
-import pe.edu.unamba.refindcampus.business.BusinessUsuario;
 import pe.edu.unamba.refindcampus.entity.EntityUsuario;
 import pe.edu.unamba.refindcampus.dto.request.RequestReclamacionCreate;
 import pe.edu.unamba.refindcampus.dto.request.RequestReclamacionResolver;
@@ -29,18 +35,21 @@ import pe.edu.unamba.refindcampus.dto.response.ResponseReclamacion;
 import pe.edu.unamba.refindcampus.entity.EntityReclamacion;
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoReclamacion;
 
+@Tag(name = "Reclamaciones")
 @RestController
 @RequestMapping("/api/reclamaciones")
 public class ReclamacionController {
 
 	private final BusinessReclamacion businessReclamacion;
-	private final BusinessUsuario businessUsuario;
 
-	public ReclamacionController(BusinessReclamacion businessReclamacion, BusinessUsuario businessUsuario) {
+	public ReclamacionController(BusinessReclamacion businessReclamacion) {
 		this.businessReclamacion = businessReclamacion;
-		this.businessUsuario = businessUsuario;
 	}
 
+	@Operation(summary = "Listar reclamaciones propias o todas como ADMIN", description = "Requiere autenticación.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
 	@GetMapping
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<List<ResponseReclamacion>> getAll(
@@ -48,35 +57,41 @@ public class ReclamacionController {
 			@RequestParam(required = false) Long usuarioId,
 			@RequestParam(required = false) Long objetoId,
 			@AuthenticationPrincipal Jwt jwt) {
-		Long effectiveUsuarioId = usuarioId;
-		if (!isAdmin(jwt)) {
-			effectiveUsuarioId = businessUsuario.getOrCreateFromJwt(jwt).getId();
-		}
-		List<ResponseReclamacion> list = businessReclamacion.getAll(estado, effectiveUsuarioId, objetoId).stream()
+		List<ResponseReclamacion> list = businessReclamacion.getAll(estado, usuarioId, objetoId, jwt).stream()
 				.map(this::toResponse).toList();
 		return ResponseEntity.ok(list);
 	}
 
+	@Operation(summary = "Consultar reclamación propia o como ADMIN", description = "Requiere autenticación.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
 	@GetMapping("/{id}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<ResponseReclamacion> getById(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-		EntityReclamacion entity = businessReclamacion.getById(id);
-		if (!isAdmin(jwt) && !entity.getUsuarioId().equals(businessUsuario.getOrCreateFromJwt(jwt).getId())) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puede consultar reclamaciones de otro usuario");
-		}
+		EntityReclamacion entity = businessReclamacion.getById(id, jwt);
 		return ResponseEntity.ok(toResponse(entity));
 	}
 
+	@Operation(summary = "Consultar reclamaciones por usuario", description = "Requiere autenticación.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
 	@GetMapping("/usuario/{usuarioId}")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<List<ResponseReclamacion>> getByUsuario(@PathVariable Long usuarioId, @AuthenticationPrincipal Jwt jwt) {
-		if (!isAdmin(jwt) && !usuarioId.equals(businessUsuario.getOrCreateFromJwt(jwt).getId())) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puede consultar reclamaciones de otro usuario");
-		}
-		List<ResponseReclamacion> list = businessReclamacion.getByUsuario(usuarioId).stream().map(this::toResponse).toList();
+		List<ResponseReclamacion> list = businessReclamacion.getByUsuario(usuarioId, jwt).stream().map(this::toResponse).toList();
 		return ResponseEntity.ok(list);
 	}
 
+	@Operation(summary = "Consultar reclamaciones por objeto", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
 	@GetMapping("/objeto/{objetoId}")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<List<ResponseReclamacion>> getByObjeto(@PathVariable Long objetoId) {
@@ -84,14 +99,28 @@ public class ReclamacionController {
 		return ResponseEntity.ok(list);
 	}
 
+	@Operation(summary = "Registrar una reclamación a nombre del usuario autenticado", description = "Requiere autenticación.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "201", description = "Registro creado", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
+	@ApiResponse(responseCode = "409", description = "Conflicto con el estado o con datos existentes", content = @Content)
 	@PostMapping
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<ResponseReclamacion> create(@Valid @RequestBody RequestReclamacionCreate request, @AuthenticationPrincipal Jwt jwt) {
-		request.setUsuarioId(businessUsuario.getOrCreateFromJwt(jwt).getId());
-		EntityReclamacion created = businessReclamacion.create(request);
+		EntityReclamacion created = businessReclamacion.create(request, jwt);
 		return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
 	}
 
+	@Operation(summary = "Resolver una reclamación pendiente", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
+	@ApiResponse(responseCode = "409", description = "Conflicto con el estado o con datos existentes", content = @Content)
 	@PatchMapping("/{id}/resolver")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<ResponseReclamacion> resolver(@PathVariable Long id,
@@ -100,22 +129,18 @@ public class ReclamacionController {
 		return ResponseEntity.ok(toResponse(resolved));
 	}
 
+	@Operation(summary = "Eliminar una reclamación pendiente", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "204", description = "Registro eliminado", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
+	@ApiResponse(responseCode = "409", description = "Conflicto con el estado o con datos existentes", content = @Content)
 	@DeleteMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<Void> delete(@PathVariable Long id) {
 		businessReclamacion.delete(id);
 		return ResponseEntity.noContent().build();
-	}
-
-	private boolean isAdmin(Jwt jwt) {
-		Object realmAccessClaim = jwt.getClaim("realm_access");
-		if (realmAccessClaim instanceof java.util.Map<?, ?> realmAccess) {
-			Object rolesClaim = realmAccess.get("roles");
-			if (rolesClaim instanceof java.util.List<?> roles) {
-				return roles.contains("ADMIN");
-			}
-		}
-		return false;
 	}
 
 	private ResponseReclamacion toResponse(EntityReclamacion entity) {

@@ -1,5 +1,13 @@
 package pe.edu.unamba.refindcampus.controller;
 
+import static pe.edu.unamba.refindcampus.config.OpenApiConfig.BEARER_AUTH;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -30,6 +38,7 @@ import pe.edu.unamba.refindcampus.entity.EntityUsuario;
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoUsuario;
 import pe.edu.unamba.refindcampus.staticdata.EnumRolUsuario;
 
+@Tag(name = "Usuarios")
 @RestController
 @RequestMapping("/api/usuarios")
 public class UsuarioController {
@@ -40,12 +49,21 @@ public class UsuarioController {
 		this.businessUsuario = businessUsuario;
 	}
 
+	@Operation(summary = "Consultar o inicializar el perfil asociado al JWT", description = "Requiere autenticación.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
 	@GetMapping("/me")
 	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<ResponseUsuario> me(@AuthenticationPrincipal Jwt jwt) {
 		return ResponseEntity.ok(toResponse(businessUsuario.getOrCreateFromJwt(jwt)));
 	}
 
+	@Operation(summary = "Listar usuarios por rol o estado", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
 	@GetMapping
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<List<ResponseUsuario>> getAll(
@@ -55,18 +73,37 @@ public class UsuarioController {
 		return ResponseEntity.ok(list);
 	}
 
+	@Operation(summary = "Consultar usuario por ID local", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
 	@GetMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<ResponseUsuario> getById(@PathVariable Long id) {
 		return ResponseEntity.ok(toResponse(businessUsuario.getById(id)));
 	}
 
+	@Operation(summary = "Buscar usuario por ID de Keycloak", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
 	@GetMapping("/keycloak/{keycloakId}")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<ResponseUsuario> getByKeycloakId(@PathVariable String keycloakId) {
 		return ResponseEntity.ok(toResponse(businessUsuario.getByKeycloakId(keycloakId)));
 	}
 
+	@Operation(summary = "Crear un perfil local", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "201", description = "Registro creado", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "409", description = "Conflicto con el estado o con datos existentes", content = @Content)
 	@PostMapping
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<ResponseUsuario> create(@Valid @RequestBody RequestUsuarioCreate request) {
@@ -74,14 +111,29 @@ public class UsuarioController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
 	}
 
+	@Operation(summary = "Editar los datos de un perfil", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
+	@ApiResponse(responseCode = "409", description = "Conflicto con el estado o con datos existentes", content = @Content)
 	@PutMapping("/{id}/perfil")
-	@PreAuthorize("isAuthenticated()")
+	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<ResponseUsuario> updateProfile(@PathVariable Long id,
 			@Valid @RequestBody RequestUsuarioPerfilUpdate request, @AuthenticationPrincipal Jwt jwt) {
 		EntityUsuario updated = businessUsuario.updateProfile(id, request, jwt);
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
+	@Operation(summary = "Cambiar el estado local de un usuario", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
 	@PatchMapping("/{id}/estado")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<ResponseUsuario> updateEstado(@PathVariable Long id,
@@ -90,6 +142,13 @@ public class UsuarioController {
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
+	@Operation(summary = "Cambiar el rol local de un usuario", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
+	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
 	@PatchMapping("/{id}/rol")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<ResponseUsuario> updateRol(@PathVariable Long id,
@@ -98,6 +157,13 @@ public class UsuarioController {
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
+	@Operation(summary = "Eliminar un perfil local", description = "Requiere ADMIN.",
+			security = @SecurityRequirement(name = BEARER_AUTH))
+	@ApiResponse(responseCode = "204", description = "Registro eliminado", content = @Content)
+	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
+	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
+	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
+	@ApiResponse(responseCode = "409", description = "Conflicto con el estado o con datos existentes", content = @Content)
 	@DeleteMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
 	public ResponseEntity<Void> delete(@PathVariable Long id) {
