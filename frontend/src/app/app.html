@@ -1,3 +1,6 @@
+@if (loadingService.isLoading() > 0) {
+  <p-progressbar mode="indeterminate" [style]="{ height: '4px' }"></p-progressbar>
+}
 <p-toast></p-toast>
 <p-confirmdialog></p-confirmdialog>
 <router-outlet></router-outlet>

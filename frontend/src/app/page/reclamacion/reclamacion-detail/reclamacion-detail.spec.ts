@@ -7,7 +7,7 @@ import { MessageService } from 'primeng/api';
 import { ReclamacionDetail } from './reclamacion-detail';
 import { Reclamacion } from '../../../models/reclamacion.model';
 import { ReclamacionFacade } from '../../../facade/reclamacion.facade';
-import { KeycloakService } from '../../../services/keycloak.service';
+import { KeycloakService } from '../../../security/keycloak.service';
 
 const reclamacion: Reclamacion = {
   id: 1,

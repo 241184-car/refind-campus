@@ -4,7 +4,7 @@ import type { Mock } from 'vitest';
 
 import { UsuarioFacade } from '../facade/usuario.facade';
 import { Usuario } from '../models/usuario.model';
-import { KeycloakService } from './keycloak.service';
+import { KeycloakService } from '../security/keycloak.service';
 import { ObjetoPermisosService } from './objeto-permisos.service';
 
 const usuario = (id: number): Usuario => ({

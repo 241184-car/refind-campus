@@ -7,11 +7,11 @@ import { routes } from './app.routes';
 import { providePrimeNG } from 'primeng/config';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
-import { KeycloakService } from './services/keycloak.service';
+import { KeycloakService } from './security/keycloak.service';
 
-import { authInterceptor } from './interceptors/auth.interceptor';
-import { errorInterceptor } from './interceptors/error.interceptor';
-import { loadingInterceptor } from './interceptors/loading.interceptor';
+import { authInterceptor } from './security/auth.interceptor';
+import { errorInterceptor } from './security/error.interceptor';
+import { loadingInterceptor } from './security/loading.interceptor';
 
 import Aura from '@primeuix/themes/aura';
 import { definePreset } from '@primeuix/themes';

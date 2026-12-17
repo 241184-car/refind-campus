@@ -12,14 +12,7 @@ import { LoadingService } from './services/loading.service';
   standalone: true,
   imports: [RouterOutlet, ToastModule, ConfirmDialogModule, ProgressBarModule],
   providers: [],
-  template: `
-    @if (loadingService.isLoading() > 0) {
-      <p-progressbar mode="indeterminate" [style]="{ height: '4px' }"></p-progressbar>
-    }
-    <p-toast></p-toast>
-    <p-confirmdialog></p-confirmdialog>
-    <router-outlet></router-outlet>
-  `
+  templateUrl: './app.html'
 })
 export class App {
   constructor(public loadingService: LoadingService) {}

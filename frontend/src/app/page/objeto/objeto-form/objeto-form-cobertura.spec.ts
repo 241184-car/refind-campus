@@ -6,7 +6,7 @@ import { of, throwError } from 'rxjs';
 import { Categoria } from '../../../models/categoria.model';
 import { Objeto } from '../../../models/objeto.model';
 import { CategoriaService } from '../../../services/categoria.service';
-import { KeycloakService } from '../../../services/keycloak.service';
+import { KeycloakService } from '../../../security/keycloak.service';
 import { ObjetoService } from '../../../services/objeto.service';
 
 import { ObjetoForm } from './objeto-form';

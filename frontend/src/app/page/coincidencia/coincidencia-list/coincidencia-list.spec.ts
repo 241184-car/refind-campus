@@ -7,7 +7,7 @@ import { CoincidenciaList } from './coincidencia-list';
 import { CoincidenciaFacade } from '../../../facade/coincidencia.facade';
 import { ObjetoFacade } from '../../../facade/objeto.facade';
 import { Coincidencia } from '../../../models/coincidencia.model';
-import { KeycloakService } from '../../../services/keycloak.service';
+import { KeycloakService } from '../../../security/keycloak.service';
 
 describe('CoincidenciaList', () => {
   const coincidencia: Coincidencia = {

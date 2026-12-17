@@ -5,7 +5,7 @@ import { MessageService } from 'primeng/api';
 import { catchError, map, of, switchMap } from 'rxjs';
 
 import { ObjetoFacade } from '../facade/objeto.facade';
-import { KeycloakService } from '../services/keycloak.service';
+import { KeycloakService } from './keycloak.service';
 import { ObjetoPermisosService } from '../services/objeto-permisos.service';
 import { iniciarSesionKeycloak } from './keycloak-login';
 

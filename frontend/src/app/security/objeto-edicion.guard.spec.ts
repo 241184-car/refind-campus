@@ -7,7 +7,7 @@ import type { Mock } from 'vitest';
 
 import { ObjetoFacade } from '../facade/objeto.facade';
 import { Objeto } from '../models/objeto.model';
-import { KeycloakService } from '../services/keycloak.service';
+import { KeycloakService } from './keycloak.service';
 import { ObjetoPermisosService } from '../services/objeto-permisos.service';
 import { objetoEdicionGuard } from './objeto-edicion.guard';
 

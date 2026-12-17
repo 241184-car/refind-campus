@@ -8,7 +8,7 @@ import { ObjetoDetail } from './objeto-detail';
 import { UsuarioFacade } from '../../../facade/usuario.facade';
 import { Objeto } from '../../../models/objeto.model';
 import { Usuario } from '../../../models/usuario.model';
-import { KeycloakService } from '../../../services/keycloak.service';
+import { KeycloakService } from '../../../security/keycloak.service';
 import { ObjetoService } from '../../../services/objeto.service';
 
 const objeto: Objeto = {

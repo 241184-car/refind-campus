@@ -3,7 +3,7 @@ import { Observable, catchError, map, of } from 'rxjs';
 
 import { UsuarioFacade } from '../facade/usuario.facade';
 import { Usuario } from '../models/usuario.model';
-import { KeycloakService } from './keycloak.service';
+import { KeycloakService } from '../security/keycloak.service';
 
 @Injectable({ providedIn: 'root' })
 export class ObjetoPermisosService {

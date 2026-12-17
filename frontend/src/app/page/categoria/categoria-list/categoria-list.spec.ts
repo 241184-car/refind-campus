@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 
 import { CategoriaList } from './categoria-list';
 import { CategoriaService } from '../../../services/categoria.service';
-import { KeycloakService } from '../../../services/keycloak.service';
+import { KeycloakService } from '../../../security/keycloak.service';
 
 describe('CategoriaList', () => {
   const categoria = { id: 1, nombre: 'Electrónica', descripcion: 'Dispositivos', activo: true };

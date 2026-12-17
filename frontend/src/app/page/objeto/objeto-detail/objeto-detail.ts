@@ -11,64 +11,8 @@ import { Objeto } from '../../../models/objeto.model';
   selector: 'app-objeto-detail',
   standalone: true,
   imports: [CommonModule, RouterLink],
-  template: `
-    <section class="mx-auto max-w-4xl space-y-6">
-      @if (loading) {
-        <div class="rf-card p-8 text-center text-slate-500">Cargando objeto...</div>
-      } @else if (error) {
-        <div class="rounded-3xl border border-red-200 bg-red-50 p-6 text-red-700">{{ error }}</div>
-      } @else if (objeto) {
-        <div class="rf-card overflow-hidden">
-          <div class="grid gap-0 lg:grid-cols-[280px_1fr]">
-            <div class="bg-gradient-to-br from-[#EAF3FC] to-[#DCEAF8] p-8">
-              <div class="flex h-full flex-col items-center justify-center text-center">
-                <i class="pi pi-box text-6xl text-[#1769AA]"></i>
-                <span class="rf-chip mt-5" [class]="objeto.tipo === 'PERDIDO' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'">
-                  {{ objeto.tipo }}
-                </span>
-                <span class="mt-3 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm">{{ objeto.estado }}</span>
-              </div>
-            </div>
-            <div class="p-8">
-              <h2 class="text-3xl font-bold text-[#102B50]">{{ objeto.titulo }}</h2>
-              <p class="mt-3 text-slate-600">{{ objeto.descripcion }}</p>
-
-              <dl class="mt-6 grid gap-4 sm:grid-cols-2">
-                <div class="rounded-2xl bg-slate-50 p-4">
-                  <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Categoría</dt>
-                  <dd class="mt-1 font-semibold text-[#102B50]">{{ objeto.categoriaId }}</dd>
-                </div>
-                <div class="rounded-2xl bg-slate-50 p-4">
-                  <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Usuario</dt>
-                  <dd class="mt-1 font-semibold text-[#102B50]">{{ objeto.usuarioId }}</dd>
-                </div>
-                <div class="rounded-2xl bg-slate-50 p-4">
-                  <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ubicación</dt>
-                  <dd class="mt-1 font-semibold text-[#102B50]">{{ objeto.lugar }}</dd>
-                </div>
-                <div class="rounded-2xl bg-slate-50 p-4">
-                  <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Fecha del evento</dt>
-                  <dd class="mt-1 font-semibold text-[#102B50]">{{ objeto.fechaEvento }}</dd>
-                </div>
-                <div class="rounded-2xl bg-slate-50 p-4 sm:col-span-2">
-                  <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Imagen</dt>
-                  <dd class="mt-1 font-semibold text-[#102B50]">{{ objeto.imagenUrl || 'Sin imagen registrada' }}</dd>
-                </div>
-              </dl>
-
-              <div class="mt-8 flex flex-wrap gap-3">
-                @if (puedeGestionar) {
-                  <a [routerLink]="['/objetos', objeto.id, 'editar']" class="rf-btn-primary">Editar</a>
-                  <button (click)="eliminar()" class="rf-btn-secondary border-red-600 text-red-700 hover:bg-red-50">Eliminar</button>
-                }
-                <a routerLink="/objetos" class="rf-btn-secondary">Volver</a>
-              </div>
-            </div>
-          </div>
-        </div>
-      }
-    </section>
-  `
+  templateUrl: './objeto-detail.html',
+  styleUrl: './objeto-detail.css'
 })
 export class ObjetoDetail implements OnInit {
   objeto: Objeto | null = null;

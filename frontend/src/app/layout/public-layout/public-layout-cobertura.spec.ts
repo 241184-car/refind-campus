@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { KeycloakService } from '../../services/keycloak.service';
+import { KeycloakService } from '../../security/keycloak.service';
 
 import { PublicLayout } from './public-layout';
 

@@ -7,92 +7,14 @@ import { Coincidencia, CoincidenciaCreateRequest, CoincidenciaEstadoPatchRequest
 import { Objeto } from '../../../models/objeto.model';
 import { CoincidenciaFacade } from '../../../facade/coincidencia.facade';
 import { ObjetoFacade } from '../../../facade/objeto.facade';
-import { KeycloakService } from '../../../services/keycloak.service';
+import { KeycloakService } from '../../../security/keycloak.service';
 
 @Component({
   selector: 'app-coincidencia-list',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
-  template: `
-    <section class="space-y-6">
-      <div class="rounded-3xl bg-white p-6 shadow-sm">
-        <h2 class="text-2xl font-bold text-[#102B50]">Gestión de coincidencias</h2>
-        <p class="text-slate-600">Relaciona objetos perdidos con objetos encontrados.</p>
-      </div>
-
-      <div class="rf-card p-6">
-        <h3 class="text-lg font-semibold text-[#102B50]">Nueva coincidencia</h3>
-        <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-4 grid gap-4 md:grid-cols-3">
-          <select formControlName="objetoPerdidoId" class="rounded-xl border border-slate-300 px-4 py-2.5">
-            <option [ngValue]="null">Objeto perdido</option>
-            <option *ngFor="let o of perdidos" [ngValue]="o.id">{{ o.titulo }}</option>
-          </select>
-          <select formControlName="objetoEncontradoId" class="rounded-xl border border-slate-300 px-4 py-2.5">
-            <option [ngValue]="null">Objeto encontrado</option>
-            <option *ngFor="let o of encontrados" [ngValue]="o.id">{{ o.titulo }}</option>
-          </select>
-          <input type="number" formControlName="puntaje" placeholder="Puntaje" class="rounded-xl border border-slate-300 px-4 py-2.5" />
-          <div class="md:col-span-3">
-            <button type="submit" [disabled]="form.invalid || loading" class="rf-btn-primary disabled:opacity-50">
-              {{ loading ? 'Guardando...' : 'Crear coincidencia' }}
-            </button>
-          </div>
-          @if (error) {
-            <div class="md:col-span-3 rounded-2xl border border-red-200 bg-red-50 p-3 text-red-700">{{ error }}</div>
-          }
-        </form>
-      </div>
-
-      @if (loadingList) {
-        <div class="rf-card p-6 text-slate-500">Cargando coincidencias...</div>
-      } @else {
-        <div class="overflow-hidden rounded-3xl bg-white shadow-sm">
-          <table class="min-w-full text-sm">
-            <thead class="bg-slate-100 text-left text-slate-700">
-              <tr>
-                <th class="px-4 py-3">Perdido</th>
-                <th class="px-4 py-3">Encontrado</th>
-                <th class="px-4 py-3">Puntaje</th>
-                <th class="px-4 py-3">Estado</th>
-                @if (esAdministrador) {
-                  <th class="px-4 py-3">Acciones</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (c of coincidencias; track c.id) {
-                <tr class="border-t border-slate-200 transition hover:bg-slate-50">
-                  <td class="px-4 py-3 font-semibold text-[#102B50]">{{ c.objetoPerdidoId }}</td>
-                  <td class="px-4 py-3 font-semibold text-[#102B50]">{{ c.objetoEncontradoId }}</td>
-                  <td class="px-4 py-3 text-slate-600">{{ c.puntaje }}</td>
-                  <td class="px-4 py-3">
-                    <span class="rf-chip" [class]="c.estado === 'CONFIRMADA' ? 'bg-emerald-100 text-emerald-700' : c.estado === 'RECHAZADA' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'">
-                      {{ c.estado }}
-                    </span>
-                  </td>
-                  @if (esAdministrador) {
-                  <td class="px-4 py-3">
-                    <div class="flex flex-wrap gap-2">
-                      @if (c.estado === 'SUGERIDA') {
-                        <button type="button" (click)="confirmar(c)" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700">Confirmar</button>
-                        <button type="button" (click)="rechazar(c)" class="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700">Rechazar</button>
-                      }
-                      <button type="button" (click)="eliminar(c)" class="rounded-lg border border-red-600 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50">Eliminar</button>
-                    </div>
-                  </td>
-                  }
-                </tr>
-              } @empty {
-                <tr>
-                  <td [attr.colspan]="esAdministrador ? 5 : 4" class="px-4 py-10 text-center text-slate-500">No hay coincidencias registradas.</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
-  `
+  templateUrl: './coincidencia-list.html',
+  styleUrl: './coincidencia-list.css'
 })
 export class CoincidenciaList implements OnInit {
   coincidencias: Coincidencia[] = [];

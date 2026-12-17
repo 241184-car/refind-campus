@@ -5,7 +5,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MessageService } from 'primeng/api';
 
 import { CategoriaService } from '../../../services/categoria.service';
-import { KeycloakService } from '../../../services/keycloak.service';
+import { KeycloakService } from '../../../security/keycloak.service';
 import { ObjetoService } from '../../../services/objeto.service';
 import { Categoria } from '../../../models/categoria.model';
 import { EstadoObjeto, Objeto, TipoObjeto } from '../../../models/objeto.model';
@@ -14,87 +14,8 @@ import { EstadoObjeto, Objeto, TipoObjeto } from '../../../models/objeto.model';
   selector: 'app-objeto-form',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  template: `
-    <section class="mx-auto max-w-3xl">
-      <div class="rf-card p-8">
-        <h2 class="text-2xl font-bold text-[#102B50]">{{ editMode ? 'Editar objeto' : 'Registrar objeto' }}</h2>
-        <p class="mt-1 text-slate-600">Complete la información del objeto perdido o encontrado.</p>
-
-        <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-6 grid gap-4 md:grid-cols-2">
-          <div class="md:col-span-2">
-            <label class="mb-1 block text-sm font-semibold text-slate-700">Título</label>
-            <input formControlName="titulo" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
-            <small *ngIf="invalid('titulo')" class="mt-1 block text-red-600">El título es obligatorio.</small>
-          </div>
-
-          <div class="md:col-span-2">
-            <label class="mb-1 block text-sm font-semibold text-slate-700">Descripción</label>
-            <textarea formControlName="descripcion" rows="3" class="w-full rounded-xl border border-slate-300 px-4 py-2.5"></textarea>
-            <small *ngIf="invalid('descripcion')" class="mt-1 block text-red-600">La descripción es obligatoria.</small>
-          </div>
-
-          <div>
-            <label class="mb-1 block text-sm font-semibold text-slate-700">Tipo</label>
-            <select formControlName="tipo" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
-              <option value="PERDIDO">Perdido</option>
-              <option value="ENCONTRADO">Encontrado</option>
-            </select>
-          </div>
-
-          @if (editMode && estadoOriginal && keycloakService.hasRole('ADMIN')) {
-            <div>
-              <label for="estadoObjeto" class="mb-1 block text-sm font-semibold text-slate-700">Estado</label>
-              <select id="estadoObjeto" formControlName="estado" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
-                <option [value]="estadoOriginal">{{ estadoOriginal }}</option>
-                @if (estadoOriginal === 'REGISTRADO') {
-                  <option value="EN_REVISION">En revisión</option>
-                } @else if (estadoOriginal === 'EN_REVISION') {
-                  <option value="REGISTRADO">Registrado</option>
-                }
-                @if (estadoOriginal !== 'CERRADO') {
-                  <option value="CERRADO">Cerrado</option>
-                }
-              </select>
-            </div>
-          }
-
-          <div>
-            <label class="mb-1 block text-sm font-semibold text-slate-700">Categoría</label>
-            <select formControlName="categoriaId" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
-              <option *ngFor="let c of categorias" [value]="c.id">{{ c.nombre }}</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="mb-1 block text-sm font-semibold text-slate-700">Fecha del evento</label>
-            <input type="datetime-local" formControlName="fechaEvento" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
-          </div>
-
-          <div>
-            <label class="mb-1 block text-sm font-semibold text-slate-700">Lugar</label>
-            <input formControlName="lugar" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
-            <small *ngIf="invalid('lugar')" class="mt-1 block text-red-600">El lugar es obligatorio.</small>
-          </div>
-
-          <div class="md:col-span-2">
-            <label class="mb-1 block text-sm font-semibold text-slate-700">URL de imagen</label>
-            <input formControlName="imagenUrl" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
-          </div>
-
-          @if (error) {
-            <div class="md:col-span-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">{{ error }}</div>
-          }
-
-          <div class="md:col-span-2 flex flex-wrap gap-3">
-            <button type="submit" [disabled]="form.invalid || loading" class="rf-btn-primary disabled:opacity-50">
-              {{ loading ? 'Guardando...' : 'Guardar' }}
-            </button>
-            <a routerLink="/objetos" class="rf-btn-secondary">Cancelar</a>
-          </div>
-        </form>
-      </div>
-    </section>
-  `
+  templateUrl: './objeto-form.html',
+  styleUrl: './objeto-form.css'
 })
 export class ObjetoForm implements OnInit {
   editMode = false;

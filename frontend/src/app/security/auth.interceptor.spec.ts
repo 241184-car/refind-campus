@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
 import { environment } from '../environments/environments';
-import { KeycloakService } from '../services/keycloak.service';
+import { KeycloakService } from './keycloak.service';
 import { authInterceptor } from './auth.interceptor';
 
 describe('authInterceptor', () => {

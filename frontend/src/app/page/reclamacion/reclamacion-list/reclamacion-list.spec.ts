@@ -7,7 +7,7 @@ import { Reclamacion } from '../../../models/reclamacion.model';
 import { ReclamacionFacade } from '../../../facade/reclamacion.facade';
 import { ObjetoFacade } from '../../../facade/objeto.facade';
 import { UsuarioFacade } from '../../../facade/usuario.facade';
-import { KeycloakService } from '../../../services/keycloak.service';
+import { KeycloakService } from '../../../security/keycloak.service';
 
 const reclamacion: Reclamacion = {
   id: 1,

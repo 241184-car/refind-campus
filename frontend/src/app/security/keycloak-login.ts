@@ -1,6 +1,6 @@
 import { MessageService } from 'primeng/api';
 
-import { KeycloakService } from '../services/keycloak.service';
+import { KeycloakService } from './keycloak.service';
 
 /**
  * Inicia el flujo de autenticación de Keycloak desde un guard.

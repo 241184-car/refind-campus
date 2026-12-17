@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
 
-import { authGuard } from './guards/auth.guard';
-import { objetoEdicionGuard } from './guards/objeto-edicion.guard';
-import { roleGuard } from './guards/role.guard';
+import { authGuard } from './security/auth.guard';
+import { objetoEdicionGuard } from './security/objeto-edicion.guard';
+import { roleGuard } from './security/role.guard';
 
 export const routes: Routes = [
   {

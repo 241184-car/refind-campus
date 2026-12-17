@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, from, of, switchMap } from 'rxjs';
 
 import { environment } from '../environments/environments';
-import { KeycloakService } from '../services/keycloak.service';
+import { KeycloakService } from './keycloak.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const keycloakService = inject(KeycloakService);
