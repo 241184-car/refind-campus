@@ -60,3 +60,10 @@ application-secrets.yaml
 .DS_Store
 Thumbs.db
 /Microsoft/Windows/PowerShell/ModuleAnalysisCache
+
+# Scripts y despliegue local (pueden contener rutas o credenciales locales)
+/start-local.ps1
+/deploy-local.ps1
+/local-secrets.ps1
+/deploy-local/
+
