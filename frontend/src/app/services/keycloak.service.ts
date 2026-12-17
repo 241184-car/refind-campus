@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import Keycloak from 'keycloak-js';
+import type { KeycloakConfig } from 'keycloak-js';
 
 import { environment } from '../environments/environments';
 
@@ -7,8 +8,16 @@ import { environment } from '../environments/environments';
 export class KeycloakService {
   private keycloak?: Keycloak;
 
+  /**
+   * Construye el cliente de Keycloak. Se aísla en un método protegido para que
+   * las pruebas puedan sustituirlo sin instanciar un cliente real.
+   */
+  protected createKeycloak(config: KeycloakConfig): Keycloak {
+    return new Keycloak(config);
+  }
+
   async init(): Promise<boolean> {
-    this.keycloak = new Keycloak({
+    this.keycloak = this.createKeycloak({
       url: environment.keycloakUrl,
       realm: environment.keycloakRealm,
       clientId: environment.keycloakClientId

@@ -1,7 +1,26 @@
-import { environment } from '../environments/environments';
+import Keycloak from 'keycloak-js';
+import type { KeycloakConfig } from 'keycloak-js';
 
-const { instancia, Constructor } = vi.hoisted(() => {
-  const instancia: any = {
+import { environment } from '../environments/environments';
+import { KeycloakService } from './keycloak.service';
+
+interface InstanciaKeycloakFalsa {
+  init: ReturnType<typeof vi.fn>;
+  login: ReturnType<typeof vi.fn>;
+  register: ReturnType<typeof vi.fn>;
+  logout: ReturnType<typeof vi.fn>;
+  updateToken: ReturnType<typeof vi.fn>;
+  isTokenExpired: ReturnType<typeof vi.fn>;
+  hasRealmRole: ReturnType<typeof vi.fn>;
+  authenticated?: boolean;
+  token?: string;
+  subject?: string;
+  tokenParsed?: { sub?: string; preferred_username?: string };
+  realmAccess?: { roles: string[] };
+}
+
+function crearInstanciaFalsa(): InstanciaKeycloakFalsa {
+  return {
     init: vi.fn(),
     login: vi.fn(),
     register: vi.fn(),
@@ -10,37 +29,50 @@ const { instancia, Constructor } = vi.hoisted(() => {
     isTokenExpired: vi.fn(),
     hasRealmRole: vi.fn()
   };
-  const Constructor = vi.fn(function (this: unknown) {
-    return instancia;
-  });
-  return { instancia, Constructor };
-});
+}
 
-vi.mock('keycloak-js', () => ({ default: Constructor }));
-
-import { KeycloakService } from './keycloak.service';
+function crearServicio(
+  instancia: InstanciaKeycloakFalsa,
+  alCrear?: (config: KeycloakConfig) => void
+): KeycloakService {
+  return new (class extends KeycloakService {
+    protected override createKeycloak(config: KeycloakConfig): Keycloak {
+      alCrear?.(config);
+      return instancia as unknown as Keycloak;
+    }
+  })();
+}
 
 describe('KeycloakService (cobertura)', () => {
+  let instancia: InstanciaKeycloakFalsa;
+  let servicio: KeycloakService;
+
   beforeEach(() => {
-    vi.clearAllMocks();
+    instancia = crearInstanciaFalsa();
+    instancia.init.mockResolvedValue(true);
+    instancia.login.mockResolvedValue(undefined);
+    instancia.register.mockResolvedValue(undefined);
+    instancia.logout.mockResolvedValue(undefined);
+    instancia.updateToken.mockResolvedValue(true);
+    instancia.isTokenExpired.mockReturnValue(false);
+    instancia.hasRealmRole.mockReturnValue(false);
     instancia.authenticated = false;
-    instancia.token = undefined;
-    instancia.subject = undefined;
-    instancia.tokenParsed = undefined;
-    instancia.realmAccess = undefined;
+    servicio = crearServicio(instancia);
   });
 
   it('inicializa Keycloak con la configuración del entorno', async () => {
-    instancia.init.mockResolvedValue(true);
-    const servicio = new KeycloakService();
+    const configuraciones: KeycloakConfig[] = [];
+    servicio = crearServicio(instancia, (config) => configuraciones.push(config));
 
     await expect(servicio.init()).resolves.toBe(true);
 
-    expect(Constructor).toHaveBeenCalledWith({
-      url: environment.keycloakUrl,
-      realm: environment.keycloakRealm,
-      clientId: environment.keycloakClientId
-    });
+    expect(configuraciones).toEqual([
+      {
+        url: environment.keycloakUrl,
+        realm: environment.keycloakRealm,
+        clientId: environment.keycloakClientId
+      }
+    ]);
     expect(instancia.init).toHaveBeenCalledWith({
       onLoad: 'check-sso',
       pkceMethod: 'S256',
@@ -48,9 +80,23 @@ describe('KeycloakService (cobertura)', () => {
     });
   });
 
-  it('devuelve valores neutros antes de inicializar', async () => {
-    const servicio = new KeycloakService();
+  it('construye un cliente real de Keycloak cuando no se sustituye la fábrica', () => {
+    class ServicioExpuesto extends KeycloakService {
+      crearCliente(config: KeycloakConfig): Keycloak {
+        return this.createKeycloak(config);
+      }
+    }
 
+    const cliente = new ServicioExpuesto().crearCliente({
+      url: environment.keycloakUrl,
+      realm: environment.keycloakRealm,
+      clientId: environment.keycloakClientId
+    });
+
+    expect(cliente).toBeInstanceOf(Keycloak);
+  });
+
+  it('devuelve valores neutros antes de inicializar', async () => {
     await expect(servicio.login()).resolves.toBeUndefined();
     await expect(servicio.register()).resolves.toBeUndefined();
     await expect(servicio.logout()).resolves.toBeUndefined();
@@ -67,9 +113,6 @@ describe('KeycloakService (cobertura)', () => {
   });
 
   it('redirige al login usando la uri indicada o el origen actual', async () => {
-    instancia.init.mockResolvedValue(true);
-    instancia.login.mockResolvedValue(undefined);
-    const servicio = new KeycloakService();
     await servicio.init();
 
     await servicio.login('/dashboard');
@@ -80,9 +123,6 @@ describe('KeycloakService (cobertura)', () => {
   });
 
   it('redirige al registro usando la uri indicada o el origen actual', async () => {
-    instancia.init.mockResolvedValue(true);
-    instancia.register.mockResolvedValue(undefined);
-    const servicio = new KeycloakService();
     await servicio.init();
 
     await servicio.register('/registro');
@@ -93,9 +133,6 @@ describe('KeycloakService (cobertura)', () => {
   });
 
   it('cierra sesión usando la uri indicada o el origen actual', async () => {
-    instancia.init.mockResolvedValue(true);
-    instancia.logout.mockResolvedValue(undefined);
-    const servicio = new KeycloakService();
     await servicio.init();
 
     await servicio.logout('/salir');
@@ -106,8 +143,6 @@ describe('KeycloakService (cobertura)', () => {
   });
 
   it('entrega el token solo si la sesión está autenticada y vigente', async () => {
-    instancia.init.mockResolvedValue(true);
-    const servicio = new KeycloakService();
     await servicio.init();
 
     instancia.authenticated = true;
@@ -129,8 +164,6 @@ describe('KeycloakService (cobertura)', () => {
   });
 
   it('renueva el token y devuelve falso si falla', async () => {
-    instancia.init.mockResolvedValue(true);
-    const servicio = new KeycloakService();
     await servicio.init();
 
     instancia.updateToken.mockResolvedValue(true);
@@ -145,8 +178,6 @@ describe('KeycloakService (cobertura)', () => {
   });
 
   it('consulta autenticación, sujeto, usuario, roles y permisos', async () => {
-    instancia.init.mockResolvedValue(true);
-    const servicio = new KeycloakService();
     await servicio.init();
 
     instancia.authenticated = true;
