@@ -4,7 +4,7 @@ Aplicación web de la Universidad Nacional Micaela Bastidas de Apurímac (UNAMBA
 
 | Componente | Implementación |
 | --- | --- |
-| Backend | API REST con Java 25, Spring Boot 4.0.5, Maven y Spring Data JPA |
+| Backend | API REST con Java 21, Spring Boot 4.0.5, Maven y Spring Data JPA |
 | Frontend | Angular 21, TypeScript y PrimeNG |
 | Persistencia | MariaDB con esquema SQL versionado |
 | Identidad | Keycloak, Spring Security y tokens JWT |

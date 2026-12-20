@@ -2,7 +2,7 @@
 
 ## Requisitos
 
-- JDK 25 y Maven Wrapper del proyecto. En el primer uso, el wrapper necesita descargar Maven si la distribución aún no está en la caché.
+- JDK 21 y Maven Wrapper del proyecto. En el primer uso, el wrapper necesita descargar Maven si la distribución aún no está en la caché.
 - Node.js 24 para este entorno y npm. `package.json` declara npm 11.16.0.
 - MariaDB accesible desde el backend y un servidor Keycloak. Los valores locales esperados son MariaDB en el puerto 3306 y Keycloak en `http://localhost:8180`.
 
