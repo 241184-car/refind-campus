@@ -240,9 +240,11 @@ if [ ! -x "$KEYCLOAK_DIR/bin/kc.sh" ] || [ "$(cat "$KEYCLOAK_VERSION_FILE" 2>/de
 fi
 
 log "Instalando tema de acceso de ReFind Campus"
+THEME_DIR="$APP_DIR/deploy/keycloak/themes/refind-campus"
+[ -f "$THEME_DIR/login/login.ftl" ] || die "No se encontro el tema de Keycloak en $THEME_DIR"
 rm -rf "$KEYCLOAK_DIR/themes/refind-campus"
 install -d -m 755 "$KEYCLOAK_DIR/themes/refind-campus"
-cp -R "$APP_DIR/deploy/keycloak/themes/refind-campus/." "$KEYCLOAK_DIR/themes/refind-campus/"
+cp -R "$THEME_DIR/." "$KEYCLOAK_DIR/themes/refind-campus/"
 
 log "Configurando nginx"
 SITE_AVAIL=/etc/nginx/sites-available/refind-campus
