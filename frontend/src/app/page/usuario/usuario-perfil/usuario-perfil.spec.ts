@@ -5,13 +5,23 @@ import { MessageService } from 'primeng/api';
 
 import { UsuarioPerfil } from './usuario-perfil';
 import { UsuarioFacade } from '../../../facade/usuario.facade';
+import { KeycloakService } from '../../../security/keycloak.service';
 
 describe('UsuarioPerfil', () => {
   it('should create', async () => {
+    const perfil = { id: 1, keycloakId: 'kc-1', nombre: 'Ana', apellido: 'Quispe', email: 'a@test.com', rol: 'ESTUDIANTE', estado: 'ACTIVO' };
     await TestBed.configureTestingModule({
       imports: [UsuarioPerfil],
       providers: [
-        { provide: UsuarioFacade, useValue: { getById: () => of({ id: 1, keycloakId: 'kc-1', nombre: 'Ana', apellido: 'Quispe', email: 'a@test.com', rol: 'ESTUDIANTE', estado: 'ACTIVO' }), updateProfile: () => of({}) } },
+        {
+          provide: UsuarioFacade,
+          useValue: {
+            getMe: () => of(perfil),
+            getById: () => of(perfil),
+            updateProfile: () => of({})
+          }
+        },
+        { provide: KeycloakService, useValue: { hasRole: () => false } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '1' } } } },
         MessageService
       ]

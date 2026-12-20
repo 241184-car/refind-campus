@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,8 +41,10 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import pe.edu.unamba.refindcampus.business.BusinessUsuario;
 import pe.edu.unamba.refindcampus.entity.EntityUsuario;
+import pe.edu.unamba.refindcampus.repository.RepositoryUsuario;
 import pe.edu.unamba.refindcampus.security.KeycloakJwtAuthenticationConverter;
 import pe.edu.unamba.refindcampus.security.SecurityConfig;
+import pe.edu.unamba.refindcampus.staticdata.EnumEstadoUsuario;
 
 @SpringJUnitWebConfig(UsuarioControllerSecurityTest.Config.class)
 class UsuarioControllerSecurityTest {
@@ -59,6 +62,11 @@ class UsuarioControllerSecurityTest {
 		@Bean
 		BusinessUsuario businessUsuario() {
 			return mock(BusinessUsuario.class);
+		}
+
+		@Bean
+		RepositoryUsuario repositoryUsuario() {
+			return mock(RepositoryUsuario.class);
 		}
 
 		@Bean
@@ -82,11 +90,15 @@ class UsuarioControllerSecurityTest {
 	@Autowired
 	private BusinessUsuario business;
 
+	@Autowired
+	private RepositoryUsuario repositoryUsuario;
+
 	private MockMvc mvc;
 
 	@BeforeEach
 	void setUp() {
 		reset(business);
+		reset(repositoryUsuario);
 		mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filters).build();
 	}
 
@@ -106,14 +118,21 @@ class UsuarioControllerSecurityTest {
 		when(business.getById(1L)).thenReturn(usuario);
 		when(business.getByKeycloakId("kc-perfil")).thenReturn(usuario);
 		when(business.create(any())).thenReturn(usuario);
-		when(business.updateProfile(eq(1L), any(), any())).thenReturn(usuario);
 		when(business.updateEstado(eq(1L), any())).thenReturn(usuario);
-		when(business.updateRol(eq(1L), any())).thenReturn(usuario);
 
 		for (Operacion operacion : operacionesAdministrativas()) {
 			mvc.perform(operacion.request().header("Authorization", "Bearer ADMIN"))
 					.andExpect(status().is(operacion.status().value()));
 		}
+	}
+
+	@Test
+	void studentCanUpdateOwnProfile() throws Exception {
+		when(business.updateProfile(eq(1L), any(), any())).thenReturn(perfil("estudiante-sintetico"));
+
+		mvc.perform(put(API + "/1/perfil").contentType(MediaType.APPLICATION_JSON).content(PERFIL)
+				.header("Authorization", "Bearer ESTUDIANTE"))
+				.andExpect(status().isOk());
 	}
 
 	@Test
@@ -129,10 +148,26 @@ class UsuarioControllerSecurityTest {
 	}
 
 	@Test
+	void inactiveOrBlockedLocalAccountIsRejectedWithAValidToken() throws Exception {
+		for (EnumEstadoUsuario estado : List.of(EnumEstadoUsuario.INACTIVO, EnumEstadoUsuario.BLOQUEADO)) {
+			EntityUsuario cuenta = perfil("estudiante-sintetico");
+			cuenta.setEstado(estado);
+			when(repositoryUsuario.findByKeycloakId("estudiante-sintetico")).thenReturn(Optional.of(cuenta));
+
+			mvc.perform(get(API + "/me").header("Authorization", "Bearer ESTUDIANTE"))
+					.andExpect(status().isUnauthorized());
+		}
+		verifyNoInteractions(business);
+	}
+
+	@Test
 	void authenticationIsRequiredForMeAndAdministrativeRoutes() throws Exception {
 		mvc.perform(get(API + "/me")).andExpect(status().isUnauthorized());
 		mvc.perform(get(API + "/me").header("Authorization", "Bearer invalido")).andExpect(status().isUnauthorized());
 		for (Operacion operacion : operacionesAdministrativas()) {
+			mvc.perform(operacion.request()).andExpect(status().isUnauthorized());
+		}
+		for (Operacion operacion : operacionesAutenticadas()) {
 			mvc.perform(operacion.request()).andExpect(status().isUnauthorized());
 		}
 		verifyNoInteractions(business);
@@ -156,13 +191,15 @@ class UsuarioControllerSecurityTest {
 				new Operacion(get(API + "/keycloak/kc-perfil"), HttpStatus.OK),
 				new Operacion(post(API).contentType(MediaType.APPLICATION_JSON)
 						.content(PERFIL.replace("{", "{\"keycloakId\":\"kc-perfil\",")), HttpStatus.CREATED),
-				new Operacion(put(API + "/1/perfil").contentType(MediaType.APPLICATION_JSON).content(PERFIL),
-						HttpStatus.OK),
 				new Operacion(patch(API + "/1/estado").contentType(MediaType.APPLICATION_JSON)
 						.content("{\"estado\":\"ACTIVO\"}"), HttpStatus.OK),
-				new Operacion(patch(API + "/1/rol").contentType(MediaType.APPLICATION_JSON)
-						.content("{\"rol\":\"ESTUDIANTE\"}"), HttpStatus.OK),
 				new Operacion(delete(API + "/1"), HttpStatus.NO_CONTENT));
+	}
+
+	private List<Operacion> operacionesAutenticadas() {
+		return List.of(
+				new Operacion(put(API + "/1/perfil").contentType(MediaType.APPLICATION_JSON).content(PERFIL),
+						HttpStatus.OK));
 	}
 
 	private record Operacion(MockHttpServletRequestBuilder request, HttpStatus status) {}

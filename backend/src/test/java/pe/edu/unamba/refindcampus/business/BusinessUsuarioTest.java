@@ -67,6 +67,7 @@ class BusinessUsuarioTest {
 		existing.setFechaActualizacion(LocalDateTime.now());
 
 		when(repositoryUsuario.findByKeycloakId("kc-jon")).thenReturn(Optional.of(existing));
+		when(repositoryUsuario.save(any(EntityUsuario.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
 		Jwt jwt = Jwt.withTokenValue("token")
 				.header("alg", "none")
@@ -83,7 +84,7 @@ class BusinessUsuarioTest {
 		assertEquals("Jon", result.getNombre());
 		assertEquals(null, result.getTelefono());
 		assertEquals(EnumEstadoUsuario.INACTIVO, result.getEstado());
-		assertEquals(EnumRolUsuario.ESTUDIANTE, result.getRol());
+		assertEquals(EnumRolUsuario.ADMIN, result.getRol());
 		verify(repositoryUsuario, never()).saveAndFlush(any());
 	}
 
@@ -92,6 +93,7 @@ class BusinessUsuarioTest {
 		EntityUsuario existing = new EntityUsuario();
 		existing.setId(1L);
 		existing.setKeycloakId("kc-concurrente");
+		existing.setRol(EnumRolUsuario.ESTUDIANTE);
 		when(repositoryUsuario.findByKeycloakId("kc-concurrente"))
 				.thenReturn(Optional.empty(), Optional.of(existing));
 		when(repositoryUsuario.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicado"));

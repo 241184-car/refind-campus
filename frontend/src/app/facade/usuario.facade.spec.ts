@@ -13,7 +13,6 @@ describe('UsuarioFacade', () => {
       create: () => of({}),
       updateProfile: () => of({}),
       updateEstado: () => of({}),
-      updateRol: () => of({}),
       delete: () => of(void 0)
     };
     TestBed.configureTestingModule({ providers: [UsuarioFacade, { provide: UsuarioService, useValue: serviceMock }] });
@@ -23,7 +22,6 @@ describe('UsuarioFacade', () => {
     facade.create({ keycloakId: 'kc', nombre: 'A', apellido: 'B', email: 'a@test.com' }).subscribe();
     facade.updateProfile(1, { nombre: 'A', apellido: 'B', email: 'a@test.com' }).subscribe();
     facade.updateEstado(1, { estado: 'ACTIVO' }).subscribe();
-    facade.updateRol(1, { rol: 'ESTUDIANTE' }).subscribe();
     facade.delete(1).subscribe();
     expect(facade).toBeTruthy();
   });

@@ -1,11 +1,11 @@
 package pe.edu.unamba.refindcampus.security;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -19,8 +19,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+	@Value("${refind.cors.allowed-origins:http://localhost:4200}")
+	private String allowedOrigins;
+
 	@Bean
-	@Profile("!test")
 	public SecurityFilterChain securityFilterChain(HttpSecurity http, KeycloakJwtAuthenticationConverter converter,
 			@Value("${refind.openapi.anonymous-access:false}") boolean anonymousOpenApi) throws Exception {
 		http
@@ -41,6 +43,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.DELETE, "/api/objetos/**").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
 				.requestMatchers(HttpMethod.HEAD, "/api/usuarios/me").authenticated()
+				.requestMatchers(HttpMethod.PUT, "/api/usuarios/*/perfil").authenticated()
 				.requestMatchers("/api/usuarios/**").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.PUT, "/api/coincidencias/*").hasRole("ADMIN")
 				.requestMatchers(HttpMethod.PATCH, "/api/coincidencias/*/estado").hasRole("ADMIN")
@@ -57,7 +60,10 @@ public class SecurityConfig {
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOrigins(List.of("http://localhost:4200"));
+		configuration.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
+				.map(String::trim)
+				.filter(origin -> !origin.isEmpty())
+				.toList());
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"));
 		configuration.setExposedHeaders(List.of("Authorization"));
@@ -67,14 +73,5 @@ public class SecurityConfig {
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/**", configuration);
 		return source;
-	}
-
-	@Bean
-	@Profile("test")
-	public SecurityFilterChain testSecurityFilterChain(HttpSecurity http) throws Exception {
-		http
-			.csrf(csrf -> csrf.disable())
-			.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
-		return http.build();
 	}
 }

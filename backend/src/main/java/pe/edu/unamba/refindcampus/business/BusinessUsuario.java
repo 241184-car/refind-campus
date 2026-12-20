@@ -15,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioCreate;
 import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioEstadoPatch;
 import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioPerfilUpdate;
-import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioRolPatch;
 import pe.edu.unamba.refindcampus.entity.EntityUsuario;
 import pe.edu.unamba.refindcampus.repository.RepositoryUsuario;
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoUsuario;
@@ -92,22 +91,29 @@ public class BusinessUsuario {
 		return repositoryUsuario.save(entity);
 	}
 
-	@Transactional
-	public EntityUsuario updateRol(Long id, RequestUsuarioRolPatch request) {
-		EntityUsuario entity = getById(id);
-		entity.setRol(request.getRol());
-		entity.setFechaActualizacion(LocalDateTime.now());
-		return repositoryUsuario.save(entity);
-	}
-
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
 	public EntityUsuario getOrCreateFromJwt(Jwt jwt) {
 		String keycloakId = jwt.getSubject();
 		if (keycloakId == null || keycloakId.isBlank()) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identidad sin identificador");
 		}
-		return repositoryUsuario.findByKeycloakId(keycloakId)
+		EntityUsuario entity = repositoryUsuario.findByKeycloakId(keycloakId)
 				.orElseGet(() -> createLocalProfile(jwt, keycloakId));
+		return sincronizarRol(entity, jwt);
+	}
+
+	/**
+	 * Keycloak es la unica fuente de autoridad. El rol local solo se conserva como
+	 * dato de consulta y se actualiza cuando difiere del token.
+	 */
+	private EntityUsuario sincronizarRol(EntityUsuario entity, Jwt jwt) {
+		EnumRolUsuario rolKeycloak = mapRole(jwt);
+		if (entity.getRol() == rolKeycloak) {
+			return entity;
+		}
+		entity.setRol(rolKeycloak);
+		entity.setFechaActualizacion(LocalDateTime.now());
+		return repositoryUsuario.save(entity);
 	}
 
 	private EntityUsuario createLocalProfile(Jwt jwt, String keycloakId) {

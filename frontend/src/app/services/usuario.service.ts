@@ -7,8 +7,7 @@ import {
   Usuario,
   UsuarioCreateRequest,
   UsuarioEstadoPatchRequest,
-  UsuarioPerfilUpdateRequest,
-  UsuarioRolPatchRequest
+  UsuarioPerfilUpdateRequest
 } from '../models/usuario.model';
 
 @Injectable({ providedIn: 'root' })
@@ -46,10 +45,6 @@ export class UsuarioService {
 
   updateEstado(id: number, request: UsuarioEstadoPatchRequest): Observable<Usuario> {
     return this.http.patch<Usuario>(`${this.baseUrl}/${id}/estado`, request);
-  }
-
-  updateRol(id: number, request: UsuarioRolPatchRequest): Observable<Usuario> {
-    return this.http.patch<Usuario>(`${this.baseUrl}/${id}/rol`, request);
   }
 
   delete(id: number): Observable<void> {

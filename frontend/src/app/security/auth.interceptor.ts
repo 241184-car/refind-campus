@@ -8,7 +8,7 @@ import { KeycloakService } from './keycloak.service';
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const keycloakService = inject(KeycloakService);
   const url = new URL(req.url, window.location.origin);
-  const api = new URL(environment.urlBase);
+  const api = new URL(environment.urlBase || window.location.origin);
 
   if (url.origin !== api.origin || !url.pathname.startsWith('/api/') || !keycloakService.isAuthenticated()) {
     return next(req);

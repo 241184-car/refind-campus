@@ -37,6 +37,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import pe.edu.unamba.refindcampus.business.BusinessCoincidencia;
 import pe.edu.unamba.refindcampus.entity.EntityCoincidencia;
+import pe.edu.unamba.refindcampus.repository.RepositoryUsuario;
 import pe.edu.unamba.refindcampus.security.KeycloakJwtAuthenticationConverter;
 import pe.edu.unamba.refindcampus.security.SecurityConfig;
 
@@ -54,6 +55,11 @@ class CoincidenciaControllerSecurityTest {
 		@Bean
 		BusinessCoincidencia businessCoincidencia() {
 			return mock(BusinessCoincidencia.class);
+		}
+
+		@Bean
+		RepositoryUsuario repositoryUsuario() {
+			return mock(RepositoryUsuario.class);
 		}
 
 		@Bean

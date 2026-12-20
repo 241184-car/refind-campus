@@ -39,6 +39,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import pe.edu.unamba.refindcampus.business.BusinessCategoria;
 import pe.edu.unamba.refindcampus.entity.EntityCategoria;
+import pe.edu.unamba.refindcampus.repository.RepositoryUsuario;
 import pe.edu.unamba.refindcampus.security.KeycloakJwtAuthenticationConverter;
 import pe.edu.unamba.refindcampus.security.SecurityConfig;
 
@@ -54,6 +55,11 @@ class CategoriaControllerSecurityTest {
 		@Bean
 		BusinessCategoria businessCategoria() {
 			return mock(BusinessCategoria.class);
+		}
+
+		@Bean
+		RepositoryUsuario repositoryUsuario() {
+			return mock(RepositoryUsuario.class);
 		}
 
 		@Bean

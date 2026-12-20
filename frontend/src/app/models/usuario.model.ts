@@ -32,7 +32,3 @@ export interface UsuarioPerfilUpdateRequest {
 export interface UsuarioEstadoPatchRequest {
   estado: EstadoUsuario;
 }
-
-export interface UsuarioRolPatchRequest {
-  rol: RolUsuario;
-}

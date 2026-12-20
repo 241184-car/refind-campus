@@ -6,6 +6,7 @@ import { MessageService } from 'primeng/api';
 
 import { Usuario, UsuarioPerfilUpdateRequest } from '../../../models/usuario.model';
 import { UsuarioFacade } from '../../../facade/usuario.facade';
+import { KeycloakService } from '../../../security/keycloak.service';
 
 @Component({
   selector: 'app-usuario-perfil',
@@ -27,6 +28,7 @@ export class UsuarioPerfil implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private usuarioFacade: UsuarioFacade,
+    private keycloakService: KeycloakService,
     private messageService: MessageService
   ) {
     this.form = this.fb.group({
@@ -40,22 +42,42 @@ export class UsuarioPerfil implements OnInit {
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.loading = true;
-    this.usuarioFacade.getById(id).subscribe({
-      next: (data: Usuario) => {
-        this.usuario = data;
-        this.form.patchValue({
-          nombre: data.nombre,
-          apellido: data.apellido,
-          email: data.email,
-          telefono: data.telefono || ''
+    this.usuarioFacade.getMe().subscribe({
+      next: (me) => {
+        if (me.id === id) {
+          this.aplicar(me);
+          return;
+        }
+        if (!this.keycloakService.hasRole('ADMIN')) {
+          this.router.navigate(['/perfil', me.id]);
+          this.aplicar(me);
+          return;
+        }
+        this.usuarioFacade.getById(id).subscribe({
+          next: (data) => this.aplicar(data),
+          error: () => {
+            this.error = 'No se pudo cargar el perfil.';
+            this.loading = false;
+          }
         });
-        this.loading = false;
       },
       error: () => {
         this.error = 'No se pudo cargar el perfil.';
         this.loading = false;
       }
     });
+  }
+
+  private aplicar(data: Usuario): void {
+    this.usuario = data;
+    this.form.patchValue({
+      nombre: data.nombre,
+      apellido: data.apellido,
+      email: data.email,
+      telefono: data.telefono || ''
+    });
+    this.loading = false;
+    this.error = null;
   }
 
   guardar(): void {

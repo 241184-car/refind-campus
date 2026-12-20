@@ -5,8 +5,7 @@ import {
   Usuario,
   UsuarioCreateRequest,
   UsuarioEstadoPatchRequest,
-  UsuarioPerfilUpdateRequest,
-  UsuarioRolPatchRequest
+  UsuarioPerfilUpdateRequest
 } from '../models/usuario.model';
 import { UsuarioService } from '../services/usuario.service';
 
@@ -40,10 +39,6 @@ export class UsuarioFacade {
 
   updateEstado(id: number, request: UsuarioEstadoPatchRequest): Observable<Usuario> {
     return this.service.updateEstado(id, request);
-  }
-
-  updateRol(id: number, request: UsuarioRolPatchRequest): Observable<Usuario> {
-    return this.service.updateRol(id, request);
   }
 
   delete(id: number): Observable<void> {

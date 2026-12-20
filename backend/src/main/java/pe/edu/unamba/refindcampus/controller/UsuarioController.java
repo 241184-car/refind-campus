@@ -32,7 +32,6 @@ import pe.edu.unamba.refindcampus.business.BusinessUsuario;
 import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioCreate;
 import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioEstadoPatch;
 import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioPerfilUpdate;
-import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioRolPatch;
 import pe.edu.unamba.refindcampus.dto.response.ResponseUsuario;
 import pe.edu.unamba.refindcampus.entity.EntityUsuario;
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoUsuario;
@@ -111,7 +110,7 @@ public class UsuarioController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
 	}
 
-	@Operation(summary = "Editar los datos de un perfil", description = "Requiere ADMIN.",
+	@Operation(summary = "Editar los datos de un perfil propio o como ADMIN", description = "Requiere ser propietario o ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -120,7 +119,7 @@ public class UsuarioController {
 	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
 	@ApiResponse(responseCode = "409", description = "Conflicto con el estado o con datos existentes", content = @Content)
 	@PutMapping("/{id}/perfil")
-	@PreAuthorize("hasRole('ADMIN')")
+	@PreAuthorize("isAuthenticated()")
 	public ResponseEntity<ResponseUsuario> updateProfile(@PathVariable Long id,
 			@Valid @RequestBody RequestUsuarioPerfilUpdate request, @AuthenticationPrincipal Jwt jwt) {
 		EntityUsuario updated = businessUsuario.updateProfile(id, request, jwt);
@@ -139,21 +138,6 @@ public class UsuarioController {
 	public ResponseEntity<ResponseUsuario> updateEstado(@PathVariable Long id,
 			@Valid @RequestBody RequestUsuarioEstadoPatch request) {
 		EntityUsuario updated = businessUsuario.updateEstado(id, request);
-		return ResponseEntity.ok(toResponse(updated));
-	}
-
-	@Operation(summary = "Cambiar el rol local de un usuario", description = "Requiere ADMIN.",
-			security = @SecurityRequirement(name = BEARER_AUTH))
-	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
-	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
-	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
-	@ApiResponse(responseCode = "403", description = "Rol o propiedad insuficiente", content = @Content)
-	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
-	@PatchMapping("/{id}/rol")
-	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<ResponseUsuario> updateRol(@PathVariable Long id,
-			@Valid @RequestBody RequestUsuarioRolPatch request) {
-		EntityUsuario updated = businessUsuario.updateRol(id, request);
 		return ResponseEntity.ok(toResponse(updated));
 	}
 

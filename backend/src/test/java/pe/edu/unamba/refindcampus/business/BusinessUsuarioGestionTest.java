@@ -30,7 +30,6 @@ import org.springframework.web.server.ResponseStatusException;
 import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioCreate;
 import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioEstadoPatch;
 import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioPerfilUpdate;
-import pe.edu.unamba.refindcampus.dto.request.RequestUsuarioRolPatch;
 import pe.edu.unamba.refindcampus.entity.EntityUsuario;
 import pe.edu.unamba.refindcampus.repository.RepositoryUsuario;
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoUsuario;
@@ -219,17 +218,31 @@ class BusinessUsuarioGestionTest {
 	}
 
 	@Test
-	void updateRolSavesNewRole() {
+	void getOrCreateFromJwtSynchronizesLocalRoleWithKeycloak() {
 		EntityUsuario entity = usuario(1L, "kc-1");
-		when(repositoryUsuario.findById(1L)).thenReturn(Optional.of(entity));
+		entity.setRol(EnumRolUsuario.ADMIN);
+		entity.setEstado(EnumEstadoUsuario.ACTIVO);
+		when(repositoryUsuario.findByKeycloakId("kc-1")).thenReturn(Optional.of(entity));
 		when(repositoryUsuario.save(any(EntityUsuario.class))).thenAnswer(invocation -> invocation.getArgument(0));
-		RequestUsuarioRolPatch request = new RequestUsuarioRolPatch();
-		request.setRol(EnumRolUsuario.ADMIN);
 
-		EntityUsuario result = businessUsuario.updateRol(1L, request);
+		EntityUsuario result = businessUsuario.getOrCreateFromJwt(jwt("kc-1", false));
+
+		assertEquals(EnumRolUsuario.ESTUDIANTE, result.getRol());
+		assertNotNull(result.getFechaActualizacion());
+		verify(repositoryUsuario).save(entity);
+	}
+
+	@Test
+	void getOrCreateFromJwtKeepsRoleWhenItMatchesKeycloak() {
+		EntityUsuario entity = usuario(1L, "kc-1");
+		entity.setRol(EnumRolUsuario.ADMIN);
+		entity.setEstado(EnumEstadoUsuario.ACTIVO);
+		when(repositoryUsuario.findByKeycloakId("kc-1")).thenReturn(Optional.of(entity));
+
+		EntityUsuario result = businessUsuario.getOrCreateFromJwt(jwt("kc-1", true));
 
 		assertEquals(EnumRolUsuario.ADMIN, result.getRol());
-		assertNotNull(result.getFechaActualizacion());
+		verify(repositoryUsuario, never()).save(any());
 	}
 
 	@Test
@@ -366,6 +379,7 @@ class BusinessUsuarioGestionTest {
 	@Test
 	void getOrCreateFromJwtRecoversProfileInsertedConcurrently() {
 		EntityUsuario existing = usuario(5L, "kc-race");
+		existing.setRol(EnumRolUsuario.ESTUDIANTE);
 		when(repositoryUsuario.findByKeycloakId("kc-race"))
 				.thenReturn(Optional.empty(), Optional.of(existing));
 		when(repositoryUsuario.saveAndFlush(any(EntityUsuario.class)))

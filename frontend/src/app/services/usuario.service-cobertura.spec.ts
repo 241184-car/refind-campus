@@ -88,14 +88,6 @@ describe('UsuarioService (cobertura)', () => {
     req.flush({ id: 5 });
   });
 
-  it('actualiza el rol de un usuario', () => {
-    service.updateRol(5, { rol: 'ADMIN' }).subscribe();
-    const req = httpMock.expectOne(`${base}/5/rol`);
-    expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({ rol: 'ADMIN' });
-    req.flush({ id: 5 });
-  });
-
   it('elimina un usuario', () => {
     service.delete(5).subscribe();
     const req = httpMock.expectOne(`${base}/5`);
