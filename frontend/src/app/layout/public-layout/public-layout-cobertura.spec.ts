@@ -36,25 +36,24 @@ function boton(fixture: any, texto: string): HTMLButtonElement {
 }
 
 describe('PublicLayout (cobertura)', () => {
-  it('muestra ingresar y registrarse cuando no hay sesión', () => {
+  it('muestra ingresar cuando no hay sesión', () => {
     const { fixture } = montar({ autenticado: false });
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
     expect(texto).toContain('ReFind Campus');
     expect(texto).toContain('Ingresar');
-    expect(texto).toContain('Registrarse');
+    expect(texto).not.toContain('Registrarse');
     expect(texto).not.toContain('Salir');
     expect(texto).not.toContain('Dashboard');
   });
 
-  it('inicia sesión y registro desde los botones públicos', () => {
+  it('inicia sesión desde el botón público', () => {
     const { fixture, keycloak } = montar({ autenticado: false });
 
     boton(fixture, 'Ingresar').click();
-    boton(fixture, 'Registrarse').click();
 
     expect(keycloak.login).toHaveBeenCalledTimes(1);
-    expect(keycloak.register).toHaveBeenCalledTimes(1);
+    expect(keycloak.register).not.toHaveBeenCalled();
   });
 
   it('un administrador ve dashboard, usuarios y opciones de gestión', () => {
