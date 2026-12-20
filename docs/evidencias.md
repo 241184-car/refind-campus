@@ -9,8 +9,8 @@ Usar `149b0ed` como línea base. Para cada evidencia obtenida, anotar el commit,
 | SonarQube y Quality Gate | Enlace o captura del análisis con commit, métricas evaluadas y resultado del Quality Gate | Pendiente |
 | Rendimiento y estrés con k6 | Scripts, escenario de carga y escenario de estrés, umbrales y resultados con latencia, tasa de errores y carga alcanzada | Pendiente |
 | CI/CD para backend y frontend | Configuración del pipeline y enlaces a ejecuciones que muestren pruebas, compilación y despliegue por componente | Pendiente |
-| Backend y MariaDB en AWS o Azure | Evidencia del entorno, versión desplegada y una consulta de lectura de la API respaldada por MariaDB | Pendiente |
-| Frontend desplegado | URL del frontend, versión publicada y comprobación de una vista pública y un flujo autenticado | Pendiente |
+| Backend y MariaDB en AWS o Azure | Evidencia del entorno, versión desplegada y una consulta de lectura de la API respaldada por MariaDB | [Documentada](#backend-y-mariadb-en-azure) |
+| Frontend desplegado | URL del frontend, versión publicada y comprobación de una vista pública y un flujo autenticado | [Documentada](#frontend-desplegado-en-azure) |
 | Documentación y evidencias | README, [guía local](configuracion-local.md), arquitectura y comprobación del contrato OpenAPI | Contrato y consulta con JWT válido verificados en entorno local de pruebas |
 
 ## Validación de Swagger y OpenAPI
@@ -86,3 +86,52 @@ curl.exe -s -o NUL -w '%{http_code}' "$baseApi/api/usuarios/me"
 En `/objetos`, repetir los filtros y usar **Network** de las herramientas del navegador para mostrar la URL y el arreglo JSON. Elegir una palabra que solo aparezca en el título de un objeto sintético y después una que solo aparezca en su descripción. En MariaDB se puede contrastar la fila mediante `SELECT id, categoria_id, tipo, estado FROM refind_campus_pruebas.objetos;`.
 
 La ejecución del 3 de diciembre de 2026 pasó **75 pruebas de backend y 64 de frontend**. Ambos builds terminaron correctamente. `/api/usuarios/me` y `/api/reclamaciones` devolvieron 401 sin token y con token inválido. La comprobación autenticada previa se recoge en la sección de Bearer JWT. En esta ejecución, el servicio Angular se verificó mediante HTTP desde Node. La captura del navegador queda para la exposición.
+
+## Backend y MariaDB en Azure
+
+El **20 de diciembre de 2026** se desplegó ReFind Campus en Azure for Students **sin Docker**, de forma nativa sobre una VM Ubuntu 24.04. La versión desplegada corresponde a la rama `main` en el commit `ce732b2` (código de aplicación y despliegue).
+
+| Elemento | Valor |
+| --- | --- |
+| URL pública (HTTPS) | <https://refind-campus.chilecentral.cloudapp.azure.com/> |
+| DNS de Azure | `refind-campus.chilecentral.cloudapp.azure.com` (IP pública estática `68.211.178.1`) |
+| Máquina virtual | `vm-refind-campus`, Standard_B2as_v2 (2 vCPU, 8 GB), región Chile Central, grupo de recursos `rg-refind-campus` |
+| Red | NSG `vm-refind-campus-nsg` con entrada TCP 80 y 443; los puertos 8080, 8180 y 3306 no se exponen a Internet |
+| Servicios nativos (systemd) | MariaDB, Keycloak 26.8.2 (`/opt/keycloak`), backend Spring Boot con JDK 21 (`refind-backend.service`) y nginx |
+| TLS | Certificado Let's Encrypt emitido por HTTP-01 para el DNS de Azure; renovación automática con `certbot.timer`; HTTP redirige a HTTPS |
+| Proxy inverso | nginx en 443: `/` frontend Angular, `/api/`, `/api-docs` y `/docs` al backend `127.0.0.1:8080`, `/auth/` a Keycloak `127.0.0.1:8180` |
+| Automatización | [`deploy/azure/vm-bootstrap.sh`](../deploy/azure/vm-bootstrap.sh) y [`deploy/azure/README.md`](../deploy/azure/README.md) |
+
+Comprobaciones ejecutadas contra la URL pública:
+
+| Comprobación | Resultado |
+| --- | --- |
+| `GET https://.../api/categorias` | HTTP `200` con `Content-Type: application/json` y cuerpo `[]`; consulta de lectura a MariaDB a través de Spring Boot (tabla `categorias` vacía). |
+| `GET https://.../api/usuarios/me` sin token | HTTP `401`, coherente con la seguridad del backend. |
+| `GET https://.../docs` sin token | HTTP `401`; la documentación mantiene la protección configurada para el perfil de producción. |
+| `GET https://.../auth/realms/refind-campus` y `/.well-known/openid-configuration` | HTTP `200`; el emisor OIDC público es `https://refind-campus.chilecentral.cloudapp.azure.com/auth/realms/refind-campus`. |
+| `http://.../` | HTTP `301` hacia `https://.../`. |
+| Flujo Authorization Code + PKCE S256 con el cliente público `refind-frontend` | La cuenta `estudiante` (rol `ESTUDIANTE`) obtuvo JWT y `GET /api/usuarios/me` devolvió `200` con su perfil local en MariaDB; `/api/objetos` y `/api/coincidencias` devolvieron `200`; `/api/usuarios` devolvió `403`. |
+| Flujo con la cuenta `admin` (rol `ADMIN`) | `GET /api/usuarios` devolvió `200` con los dos perfiles locales creados desde los claims de Keycloak (`estudiante` y `admin`). |
+
+Las contraseñas de demostración y del administrador de Keycloak no se guardan en el repositorio: el script las genera en la VM y las escribe en `/root/refind-campus-credentials.txt` (permisos `600`) y en `/etc/refind-campus/app.env` (permisos `600`).
+
+## Frontend desplegado en Azure
+
+El frontend Angular se compiló con `npm run build -- --configuration production` y se publica en <https://refind-campus.chilecentral.cloudapp.azure.com/> con la configuración de producción (`window.__REFIND_CONFIG__` y reemplazo de entorno por `environments.prod.ts`), usando el mismo origen para la API (`/api`) y Keycloak (`/auth`).
+
+El **20 de diciembre de 2026** se verificó en un navegador real (Chrome controlado con `agent-browser`) sobre la URL pública:
+
+| Paso | Resultado |
+| --- | --- |
+| Carga de `https://refind-campus.chilecentral.cloudapp.azure.com/` | La SPA renderiza la vista pública: encabezado, enlaces Inicio/Objetos, botones Ingresar/Registrarse, sección «¿Perdiste algo en la universidad?» y «Objetos recientes». Sin errores de consola. |
+| Clic en **Ingresar** | Redirige a Keycloak en `https://.../auth/realms/refind-campus/protocol/openid-connect/auth` con `client_id=refind-frontend`, `response_type=code`, `code_challenge_method=S256` y `redirect_uri=https://refind-campus.chilecentral.cloudapp.azure.com/`. |
+| Inicio de sesión con la cuenta de demostración `estudiante` | Keycloak autentica y devuelve el flujo al origen público; la barra de navegación muestra el usuario `estudiante`, los enlaces autenticados (Categorías, Coincidencias, Reclamaciones, Registrar) y el botón Salir. Sin errores de consola. |
+
+Capturas de la verificación (el formulario de acceso se capturó vacío y no se muestran contraseñas):
+
+- [Vista pública del frontend desplegado](evidencias/azure-frontend-publico.png)
+- [Redirección a Keycloak para iniciar sesión](evidencias/azure-keycloak-login.png)
+- [Sesión autenticada como estudiante en la URL pública](evidencias/azure-frontend-autenticado.png)
+
+Nota técnica: la primera publicación se intentó solo por HTTP y el frontend no inicializaba porque `keycloak-js` requiere la Web Crypto API (`crypto.subtle`) para PKCE S256, disponible únicamente en contextos seguros (HTTPS o `localhost`). Por eso el despliegue definitivo habilita TLS con Let's Encrypt sobre el DNS gratuito de Azure.

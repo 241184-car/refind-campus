@@ -23,3 +23,7 @@ Aplicación web de la Universidad Nacional Micaela Bastidas de Apurímac (UNAMBA
 - [Evidencias para la evaluación](docs/evidencias.md)
 
 La documentación de esta fase toma como referencia el commit `149b0ed`.
+
+## Despliegue en Azure
+
+La aplicación está publicada en <https://refind-campus.chilecentral.cloudapp.azure.com/> sobre una VM Ubuntu de Azure, sin Docker y con HTTPS mediante Let's Encrypt. El procedimiento y los archivos están en [deploy/azure/README.md](deploy/azure/README.md); las comprobaciones del entorno desplegado se registran en [docs/evidencias.md](docs/evidencias.md).
