@@ -111,3 +111,35 @@ script las imprime al finalizar. No se guardan en el repositorio.
 - En Azure Run Command el entorno puede llegar sin `HOME`; el script exporta
   `HOME=/root` y usa `git -c safe.directory=<repo>` porque el arbol queda propiedad del
   usuario `refind`.
+
+## Despliegue continuo con TeamCity
+
+El proyecto **ReFind Campus** en TeamCity Cloud (<https://refind-campus.teamcity.com/>)
+incluye la configuracion **CD de frontend** (`ReFindCampus_CdDeFrontend`) con tres pasos:
+
+1. `npm ci` en `frontend/` (Node.js, contenedor `node:lts`).
+2. `npm run test` en `frontend/` (Node.js).
+3. **SSH Exec** «Desplegar en Azure» (`ssh-exec-runner`) que se conecta a
+   `%VM_USER%@%VM_HOST%` con la clave subida `carlos71332662.pem` y ejecuta:
+
+   ```bash
+   sudo PUBLIC_BASE_URL=https://refind-campus.chilecentral.cloudapp.azure.com bash /opt/refind-campus/deploy/azure/vm-bootstrap.sh
+   ```
+
+La clave publica correspondiente esta autorizada en `/home/azureuser/.ssh/authorized_keys`
+de la VM; la privada solo existe en TeamCity. El disparador VCS observa la rama `main`
+y encola la configuracion ante cambios en `frontend/**`, `backend/**` o `deploy/**`
+(`triggerRules` con esas tres reglas, sin periodo de silencio). Cada ejecucion
+recompila y reinicia los servicios de la VM con el script idempotente.
+
+Ejecuciones verificadas el 20/12/2026:
+
+- Build [#14](https://refind-campus.teamcity.com/build/34): ejecucion manual de
+  verificacion sobre `dacd00f`; `Success`, con los cuatro servicios activos y la web
+  publica mostrando `UNAMBA`.
+- Build [#15](https://refind-campus.teamcity.com/build/35): disparado automaticamente
+  por VCS tras el push de `9e94657`; `Success`, con la insignia
+  «Despliegue continuo activo · TeamCity · 20/12/2026» visible en produccion.
+
+La evidencia detallada y las capturas estan en
+[`docs/evidencias.md`](../../docs/evidencias.md#despliegue-continuo-con-teamcity).

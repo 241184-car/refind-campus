@@ -8,7 +8,7 @@ Usar `149b0ed` como línea base. Para cada evidencia obtenida, anotar el commit,
 | Cobertura superior al 80 % en backend y frontend | Informes de ambas aplicaciones para el mismo commit, con métrica, alcance y porcentaje de cada una | Pendiente |
 | SonarQube y Quality Gate | Enlace o captura del análisis con commit, métricas evaluadas y resultado del Quality Gate | Pendiente |
 | Rendimiento y estrés con k6 | Scripts, escenario de carga y escenario de estrés, umbrales y resultados con latencia, tasa de errores y carga alcanzada | Pendiente |
-| CI/CD para backend y frontend | Configuración del pipeline y enlaces a ejecuciones que muestren pruebas, compilación y despliegue por componente | Pendiente |
+| CI/CD para backend y frontend | Configuración del pipeline y enlaces a ejecuciones que muestren pruebas, compilación y despliegue por componente | [CD de frontend con TeamCity verificado](#despliegue-continuo-con-teamcity); Backend CD compila con Maven |
 | Backend y MariaDB en AWS o Azure | Evidencia del entorno, versión desplegada y una consulta de lectura de la API respaldada por MariaDB | [Documentada](#backend-y-mariadb-en-azure) |
 | Frontend desplegado | URL del frontend, versión publicada y comprobación de una vista pública y un flujo autenticado | [Documentada](#frontend-desplegado-en-azure) |
 | Documentación y evidencias | README, [guía local](configuracion-local.md), arquitectura y comprobación del contrato OpenAPI | Contrato y consulta con JWT válido verificados en entorno local de pruebas |
@@ -135,3 +135,30 @@ Capturas de la verificación (el formulario de acceso se capturó vacío y no se
 - [Sesión autenticada como estudiante en la URL pública](evidencias/azure-frontend-autenticado.png)
 
 Nota técnica: la primera publicación se intentó solo por HTTP y el frontend no inicializaba porque `keycloak-js` requiere la Web Crypto API (`crypto.subtle`) para PKCE S256, disponible únicamente en contextos seguros (HTTPS o `localhost`). Por eso el despliegue definitivo habilita TLS con Let's Encrypt sobre el DNS gratuito de Azure.
+
+## Despliegue continuo con TeamCity
+
+El **20 de diciembre de 2026** se configuró el despliegue continuo en TeamCity Cloud (<https://refind-campus.teamcity.com/>), proyecto **ReFind Campus**, configuración **CD de frontend** (`ReFindCampus_CdDeFrontend`). No se usan GitHub Actions ni Docker en la VM.
+
+| Elemento | Configuración |
+| --- | --- |
+| Disparador VCS | Rama `main`; reglas `+:frontend/**`, `+:backend/**`, `+:deploy/**`; sin período de silencio |
+| Pasos | 1) Node.js (contenedor `node:lts`, directorio `frontend`): `npm ci`; 2) Node.js: `npm run test`; 3) **SSH Exec** «Desplegar en Azure» |
+| Paso SSH Exec | Runner `ssh-exec-runner`; destino `%VM_HOST%` (68.211.178.1); usuario `%VM_USER%` (`azureuser`); autenticación con clave subida al proyecto (`carlos71332662.pem`); comando `sudo PUBLIC_BASE_URL=https://refind-campus.chilecentral.cloudapp.azure.com bash /opt/refind-campus/deploy/azure/vm-bootstrap.sh` |
+| Despliegue | El bootstrap actualiza `/opt/refind-campus` a `origin/main`, recompila backend y frontend, renueva/verifica TLS y reinicia MariaDB, Keycloak, backend y nginx |
+
+Ejecuciones registradas:
+
+| Build | Fecha (UTC) | Disparo | Resultado |
+| --- | --- | --- | --- |
+| [#14](https://refind-campus.teamcity.com/build/34) | 2026-12-20 21:26–21:28 | Manual (verificación del paso SSH Exec) sobre `dacd00f` | **Success**; la web pública mostró `UNAMBA` y la insignia «Despliegue continuo activo · 20/12/2026» |
+| [#15](https://refind-campus.teamcity.com/build/35) | 2026-12-20 21:33–21:35 | **VCS automático** por el push de `9e94657` (`chore(cd): mostrar TeamCity en la insignia de despliegue continuo`) | **Success**; la web pública mostró la insignia «Despliegue continuo activo · TeamCity · 20/12/2026» |
+
+El registro del build #15 muestra las tres etapas en verde (`Step 1/3: Node.js`, `Step 2/3: Node.js`, `Step 3/3: Desplegar en Azure (SSH Exec)`), `Despliegue completado`, los servicios `mariadb`, `keycloak`, `backend` y `nginx` activos y `SSH exit-code [0]`.
+
+Evidencias gráficas:
+
+- [Insignia de despliegue continuo en la web pública](evidencias/azure-frontend-cd-teamcity.png)
+- [Build #15 de TeamCity disparado por VCS y finalizado con éxito](evidencias/azure-teamcity-cd-build35.png)
+
+Nota técnica: la primera variante con el build feature *SSH Agent* y un paso de línea de comandos no autenticó en los agentes JetBrains-hosted (`Permission denied (publickey)`); se reemplazó por el runner **SSH Exec** con autenticación por clave subida, que realiza la conexión desde el propio paso. La clave privada permanece en TeamCity y la pública está autorizada en `/home/azureuser/.ssh/authorized_keys` de la VM; no hay credenciales en el repositorio.
