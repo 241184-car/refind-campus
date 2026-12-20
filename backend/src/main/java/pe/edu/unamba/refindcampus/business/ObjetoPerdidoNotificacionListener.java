@@ -1,11 +1,10 @@
-package pe.edu.unamba.refindcampus.event;
+package pe.edu.unamba.refindcampus.business;
 
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import pe.edu.unamba.refindcampus.service.NotificacionService;
 
 @Component
 public class ObjetoPerdidoNotificacionListener {

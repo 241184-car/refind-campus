@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-import pe.edu.unamba.refindcampus.event.ObjetoPerdidoCreadoEvent;
 
 import pe.edu.unamba.refindcampus.dto.notification.ObjetoPerdidoNotificacion;
 import pe.edu.unamba.refindcampus.dto.request.RequestObjetoCreate;

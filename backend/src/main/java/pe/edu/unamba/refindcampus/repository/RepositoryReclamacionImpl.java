@@ -15,8 +15,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import pe.edu.unamba.refindcampus.entity.EntityReclamacion;
-import pe.edu.unamba.refindcampus.repository.criteria.ReclamacionFilterPredicateBuilder;
-import pe.edu.unamba.refindcampus.repository.support.CriteriaQuerySupport;
+import pe.edu.unamba.refindcampus.helper.ReclamacionFilterPredicateBuilder;
+import pe.edu.unamba.refindcampus.helper.CriteriaQuerySupport;
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoReclamacion;
 
 @Repository

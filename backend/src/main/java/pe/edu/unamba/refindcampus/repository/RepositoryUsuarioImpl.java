@@ -15,8 +15,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import pe.edu.unamba.refindcampus.entity.EntityUsuario;
-import pe.edu.unamba.refindcampus.repository.criteria.UsuarioFilterPredicateBuilder;
-import pe.edu.unamba.refindcampus.repository.support.CriteriaQuerySupport;
+import pe.edu.unamba.refindcampus.helper.UsuarioFilterPredicateBuilder;
+import pe.edu.unamba.refindcampus.helper.CriteriaQuerySupport;
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoUsuario;
 import pe.edu.unamba.refindcampus.staticdata.EnumRolUsuario;
 

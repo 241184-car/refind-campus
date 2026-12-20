@@ -1,4 +1,4 @@
-package pe.edu.unamba.refindcampus.service;
+package pe.edu.unamba.refindcampus.business;
 
 import java.util.List;
 

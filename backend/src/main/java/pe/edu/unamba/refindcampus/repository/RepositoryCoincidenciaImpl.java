@@ -15,8 +15,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import pe.edu.unamba.refindcampus.entity.EntityCoincidencia;
-import pe.edu.unamba.refindcampus.repository.criteria.CoincidenciaFilterPredicateBuilder;
-import pe.edu.unamba.refindcampus.repository.support.CriteriaQuerySupport;
+import pe.edu.unamba.refindcampus.helper.CoincidenciaFilterPredicateBuilder;
+import pe.edu.unamba.refindcampus.helper.CriteriaQuerySupport;
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoCoincidencia;
 
 @Repository

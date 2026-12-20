@@ -31,7 +31,6 @@ import pe.edu.unamba.refindcampus.dto.request.RequestObjetoUpdate;
 import pe.edu.unamba.refindcampus.entity.EntityObjeto;
 import pe.edu.unamba.refindcampus.entity.EntityUsuario;
 import pe.edu.unamba.refindcampus.dto.notification.ObjetoPerdidoNotificacion;
-import pe.edu.unamba.refindcampus.event.ObjetoPerdidoCreadoEvent;
 import pe.edu.unamba.refindcampus.repository.RepositoryCategoria;
 import pe.edu.unamba.refindcampus.repository.RepositoryCoincidencia;
 import pe.edu.unamba.refindcampus.repository.RepositoryObjeto;

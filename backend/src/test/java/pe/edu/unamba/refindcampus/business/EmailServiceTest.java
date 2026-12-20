@@ -1,4 +1,4 @@
-package pe.edu.unamba.refindcampus.service;
+package pe.edu.unamba.refindcampus.business;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;

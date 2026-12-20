@@ -1,4 +1,4 @@
-package pe.edu.unamba.refindcampus.service;
+package pe.edu.unamba.refindcampus.business;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;

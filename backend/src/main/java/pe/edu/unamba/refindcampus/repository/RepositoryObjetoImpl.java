@@ -15,8 +15,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import pe.edu.unamba.refindcampus.entity.EntityObjeto;
-import pe.edu.unamba.refindcampus.repository.criteria.ObjetoFilterPredicateBuilder;
-import pe.edu.unamba.refindcampus.repository.support.CriteriaQuerySupport;
+import pe.edu.unamba.refindcampus.helper.ObjetoFilterPredicateBuilder;
+import pe.edu.unamba.refindcampus.helper.CriteriaQuerySupport;
 import pe.edu.unamba.refindcampus.staticdata.EnumEstadoObjeto;
 import pe.edu.unamba.refindcampus.staticdata.EnumTipoObjeto;
 

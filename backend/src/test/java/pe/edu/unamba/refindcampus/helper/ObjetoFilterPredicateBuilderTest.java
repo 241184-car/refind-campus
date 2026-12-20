@@ -1,4 +1,4 @@
-package pe.edu.unamba.refindcampus.repository.criteria;
+package pe.edu.unamba.refindcampus.helper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;

@@ -1,4 +1,4 @@
-package pe.edu.unamba.refindcampus.repository.criteria;
+package pe.edu.unamba.refindcampus.helper;
 
 import java.util.ArrayList;
 import java.util.List;
