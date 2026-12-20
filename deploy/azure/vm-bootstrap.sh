@@ -231,6 +231,11 @@ if [ ! -x "$KEYCLOAK_DIR/bin/kc.sh" ] || [ "$(cat "$KEYCLOAK_VERSION_FILE" 2>/de
   echo "$KEYCLOAK_VERSION" > "$KEYCLOAK_VERSION_FILE"
 fi
 
+log "Instalando tema de acceso de ReFind Campus"
+rm -rf "$KEYCLOAK_DIR/themes/refind-campus"
+install -d -m 755 "$KEYCLOAK_DIR/themes/refind-campus"
+cp -R "$APP_DIR/deploy/keycloak/themes/refind-campus/." "$KEYCLOAK_DIR/themes/refind-campus/"
+
 log "Configurando nginx"
 SITE_AVAIL=/etc/nginx/sites-available/refind-campus
 SITE_ENABLED=/etc/nginx/sites-enabled/refind-campus
@@ -373,7 +378,8 @@ if ! "${KCADM[@]}" get "realms/$REALM" --config "$KC_CFG" >/dev/null 2>&1; then
 fi
 "${KCADM[@]}" update "realms/$REALM" --config "$KC_CFG" \
   -s sslRequired=NONE -s registrationAllowed=false -s loginWithEmailAllowed=true \
-  -s duplicateEmailsAllowed=false -s resetPasswordAllowed=false >/dev/null
+  -s duplicateEmailsAllowed=false -s resetPasswordAllowed=false \
+  -s loginTheme=refind-campus >/dev/null
 
 for role in ADMIN ESTUDIANTE; do
   if ! "${KCADM[@]}" get "roles/$role" -r "$REALM" --config "$KC_CFG" >/dev/null 2>&1; then

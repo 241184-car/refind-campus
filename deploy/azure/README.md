@@ -32,6 +32,11 @@ la Web Crypto API (`crypto.subtle`) y el navegador solo la expone en contextos s
 HTTP-01 (webroot `/var/www/letsencrypt`), instala el certificado en nginx y deja activa
 la renovacion automatica (`certbot.timer` y hook de recarga de nginx).
 
+El tema de acceso de Keycloak (`deploy/keycloak/themes/refind-campus`, basado en
+`keycloak.v2`) agrega el enlace **«Volver al inicio»** en la pantalla de inicio de sesion
+para regresar a la portada publica. El bootstrap copia el tema a
+`/opt/keycloak/themes/refind-campus` y configura `loginTheme=refind-campus` en el realm.
+
 ## Archivos
 
 | Archivo | Uso |
