@@ -261,6 +261,8 @@ EOF
 
 chown -R refind:refind "$APP_DIR" "$KEYCLOAK_DIR" "$WEB_DIR" "$CONF_DIR"
 chmod 600 "$ENV_FILE"
+# nginx (www-data) debe poder leer los archivos estaticos del frontend
+chmod -R a+rX "$WEB_DIR"
 systemctl daemon-reload
 systemctl enable refind-keycloak refind-backend
 
@@ -280,7 +282,7 @@ wait_http() {
 
 log "Iniciando Keycloak"
 systemctl restart refind-keycloak
-if ! wait_http "Keycloak" "http://127.0.0.1:8180/auth/realms/$REALM" 120; then
+if ! wait_http "Keycloak" "http://127.0.0.1:8180/auth/realms/master" 120; then
   journalctl -u refind-keycloak -n 80 --no-pager || true
   die "Keycloak no respondio"
 fi
