@@ -61,6 +61,8 @@ else
 fi
 
 log "Sincronizando repositorio en $APP_DIR"
+# El arbol quedo propiedad del usuario refind en ejecuciones previas; git corre como root
+git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
 if [ -d "$APP_DIR/.git" ]; then
   git -C "$APP_DIR" fetch origin "$REPO_BRANCH"
   git -C "$APP_DIR" reset --hard "origin/$REPO_BRANCH"
