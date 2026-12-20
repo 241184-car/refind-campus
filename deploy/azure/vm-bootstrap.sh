@@ -6,10 +6,15 @@
 #
 # Uso:  bash vm-bootstrap.sh
 #       PUBLIC_IP=20.0.0.1 bash vm-bootstrap.sh
-#       PUBLIC_BASE_URL=http://mi-dns.chilecentral.cloudapp.azure.com bash vm-bootstrap.sh
+#       PUBLIC_BASE_URL=https://mi-dns.chilecentral.cloudapp.azure.com bash vm-bootstrap.sh
+# Con PUBLIC_BASE_URL https:// se emite y renueva el certificado con Let's Encrypt
+# (HTTP-01 via webroot) y nginx sirve el sitio por TLS en el puerto 443.
 set -euo pipefail
 export HOME="${HOME:-/root}"
 umask 027
+
+NEW_PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-}"
+NEW_PUBLIC_BASE_URL="${NEW_PUBLIC_BASE_URL%/}"
 
 REPO_URL="${REPO_URL:-https://github.com/241184-car/refind-campus.git}"
 REPO_BRANCH="${REPO_BRANCH:-main}"
@@ -85,7 +90,7 @@ if [ ! -f "$ENV_FILE" ]; then
   mkdir -p "$CONF_DIR"
   PUBLIC_IP="${PUBLIC_IP:-$(detect_public_ip)}"
   [ -n "$PUBLIC_IP" ] || die "No se pudo detectar la IP publica. Ejecutar con PUBLIC_IP=<ip>"
-  PUBLIC_BASE_URL_VALUE="${PUBLIC_BASE_URL:-http://$PUBLIC_IP}"
+  PUBLIC_BASE_URL_VALUE="${NEW_PUBLIC_BASE_URL:-http://$PUBLIC_IP}"
   log "Generando $ENV_FILE (URL base $PUBLIC_BASE_URL_VALUE)"
   gen() { openssl rand -hex 24; }
   DB_PASS="$(gen)"
@@ -129,10 +134,30 @@ set -a
 # shellcheck disable=SC1090
 . "$ENV_FILE"
 set +a
+if [ -n "$NEW_PUBLIC_BASE_URL" ] && [ "$NEW_PUBLIC_BASE_URL" != "$PUBLIC_BASE_URL" ]; then
+  log "Actualizando URL publica en $ENV_FILE: $PUBLIC_BASE_URL -> $NEW_PUBLIC_BASE_URL"
+  sed -i -E \
+    -e "s#^PUBLIC_BASE_URL=.*#PUBLIC_BASE_URL=$NEW_PUBLIC_BASE_URL#" \
+    -e "s#^JWT_ISSUER_URI=.*#JWT_ISSUER_URI=$NEW_PUBLIC_BASE_URL/auth/realms/$REALM#" \
+    -e "s#^CORS_ALLOWED_ORIGINS=.*#CORS_ALLOWED_ORIGINS=$NEW_PUBLIC_BASE_URL#" \
+    -e "s#^APP_BASE_URL=.*#APP_BASE_URL=$NEW_PUBLIC_BASE_URL#" \
+    -e "s#^KC_HOSTNAME=.*#KC_HOSTNAME=$NEW_PUBLIC_BASE_URL/auth#" \
+    "$ENV_FILE"
+  set -a
+  # shellcheck disable=SC1090
+  . "$ENV_FILE"
+  set +a
+fi
 PUBLIC_HOST="$(echo "$PUBLIC_BASE_URL" | sed -E 's#^https?://([^/]+).*#\1#')"
+PUBLIC_SCHEME="$(echo "$PUBLIC_BASE_URL" | sed -E 's#^(https?)://.*#\1#')"
+PUBLIC_PORT=80
+[ "$PUBLIC_SCHEME" = "https" ] && PUBLIC_PORT=443
 
 log "Instalando JDK 21, Maven, MariaDB y nginx"
 apt_update_install openjdk-21-jdk-headless maven mariadb-server nginx || die "No se instalaron JDK 21, Maven, MariaDB y nginx"
+if [ "$PUBLIC_SCHEME" = "https" ]; then
+  apt_update_install certbot || die "No se instalo certbot"
+fi
 
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | sed 's/^v//' | cut -d. -f1)" -lt 20 ]; then
   log "Instalando Node.js 24 (NodeSource)"
@@ -207,9 +232,48 @@ if [ ! -x "$KEYCLOAK_DIR/bin/kc.sh" ] || [ "$(cat "$KEYCLOAK_VERSION_FILE" 2>/de
 fi
 
 log "Configurando nginx"
-install -m 644 "$APP_DIR/deploy/azure/nginx.conf" /etc/nginx/sites-available/refind-campus
-ln -sfn /etc/nginx/sites-available/refind-campus /etc/nginx/sites-enabled/refind-campus
+SITE_AVAIL=/etc/nginx/sites-available/refind-campus
+SITE_ENABLED=/etc/nginx/sites-enabled/refind-campus
+install -d -m 755 /var/www/letsencrypt /var/www/letsencrypt/.well-known/acme-challenge
 rm -f /etc/nginx/sites-enabled/default
+if [ "$PUBLIC_SCHEME" = "https" ]; then
+  case "$PUBLIC_HOST" in
+    *[!0-9.]*) ;;
+    *) die "HTTPS requiere un nombre DNS en PUBLIC_BASE_URL, no una IP: $PUBLIC_HOST" ;;
+  esac
+  CERT_DIR="/etc/letsencrypt/live/$PUBLIC_HOST"
+  if [ ! -f "$CERT_DIR/fullchain.pem" ]; then
+    log "Emitiendo certificado Let's Encrypt para $PUBLIC_HOST (HTTP-01 webroot)"
+    sed "s#__PUBLIC_HOST__#$PUBLIC_HOST#g" "$APP_DIR/deploy/azure/nginx-acme.conf" > "$SITE_AVAIL"
+    ln -sfn "$SITE_AVAIL" "$SITE_ENABLED"
+    nginx -t
+    systemctl enable nginx
+    systemctl restart nginx
+    CERTBOT_ARGS=(certonly --webroot -w /var/www/letsencrypt -d "$PUBLIC_HOST" --non-interactive --agree-tos --keep-until-expiring)
+    if [ -n "${CERTBOT_EMAIL:-}" ]; then
+      CERTBOT_ARGS+=(--email "$CERTBOT_EMAIL")
+    else
+      CERTBOT_ARGS+=(--register-unsafely-without-email)
+    fi
+    certbot "${CERTBOT_ARGS[@]}" || die "No se pudo emitir el certificado TLS para $PUBLIC_HOST"
+  else
+    log "Certificado TLS existente para $PUBLIC_HOST; comprobando renovacion"
+    certbot certonly --webroot -w /var/www/letsencrypt -d "$PUBLIC_HOST" --non-interactive --agree-tos \
+      --keep-until-expiring --register-unsafely-without-email >/dev/null 2>&1 || true
+  fi
+  [ -f "$CERT_DIR/fullchain.pem" ] || die "No se encontro el certificado TLS en $CERT_DIR"
+  mkdir -p /etc/letsencrypt/renewal-hooks/deploy
+  printf '#!/bin/sh\nsystemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+  chmod 755 /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+  systemctl enable --now certbot.timer >/dev/null 2>&1 || true
+  sed -e "s#__PUBLIC_HOST__#$PUBLIC_HOST#g" \
+      -e "s#__SSL_CERT__#$CERT_DIR/fullchain.pem#g" \
+      -e "s#__SSL_KEY__#$CERT_DIR/privkey.pem#g" \
+      "$APP_DIR/deploy/azure/nginx.conf" > "$SITE_AVAIL"
+else
+  install -m 644 "$APP_DIR/deploy/azure/nginx-http.conf" "$SITE_AVAIL"
+fi
+ln -sfn "$SITE_AVAIL" "$SITE_ENABLED"
 nginx -t
 systemctl enable nginx
 systemctl restart nginx
@@ -273,7 +337,8 @@ wait_http() {
   local name="$1" url="$2" tries="${3:-120}"
   local i code
   for i in $(seq 1 "$tries"); do
-    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: $PUBLIC_HOST" "$url" || true)"
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 6 \
+      --resolve "$PUBLIC_HOST:$PUBLIC_PORT:127.0.0.1" "$url" || true)"
     if [ "$code" = "200" ]; then
       log "$name listo ($url)"
       return 0
@@ -285,14 +350,14 @@ wait_http() {
 
 log "Iniciando Keycloak"
 systemctl restart refind-keycloak
-if ! wait_http "Keycloak" "http://127.0.0.1:8180/auth/realms/master" 120; then
+if ! wait_http "Keycloak" "$PUBLIC_BASE_URL/auth/realms/master" 120; then
   journalctl -u refind-keycloak -n 80 --no-pager || true
   die "Keycloak no respondio"
 fi
 
 log "Iniciando backend"
 systemctl restart refind-backend
-if ! wait_http "Backend" "http://127.0.0.1/api/categorias" 90; then
+if ! wait_http "Backend" "$PUBLIC_BASE_URL/api/categorias" 90; then
   journalctl -u refind-backend -n 80 --no-pager || true
   die "Backend no respondio"
 fi
@@ -316,8 +381,7 @@ for role in ADMIN ESTUDIANTE; do
   fi
 done
 
-if ! "${KCADM[@]}" get clients -r "$REALM" --config "$KC_CFG" -q clientId=refind-frontend | grep -q 'refind-frontend'; then
-  cat > /tmp/refind-client.json <<EOF
+cat > /tmp/refind-client.json <<EOF
 {
   "clientId": "refind-frontend",
   "name": "ReFind Campus Frontend",
@@ -337,9 +401,16 @@ if ! "${KCADM[@]}" get clients -r "$REALM" --config "$KC_CFG" -q clientId=refind
   }
 }
 EOF
+CLIENT_UUID="$("${KCADM[@]}" get clients -r "$REALM" --config "$KC_CFG" -q clientId=refind-frontend --fields id 2>/dev/null \
+  | grep -oE '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}' | head -n1 || true)"
+if [ -z "$CLIENT_UUID" ]; then
   "${KCADM[@]}" create clients -r "$REALM" --config "$KC_CFG" -f /tmp/refind-client.json >/dev/null
-  rm -f /tmp/refind-client.json
+  log "Cliente refind-frontend creado"
+else
+  "${KCADM[@]}" update "clients/$CLIENT_UUID" -r "$REALM" --config "$KC_CFG" -f /tmp/refind-client.json >/dev/null
+  log "Cliente refind-frontend actualizado para $PUBLIC_BASE_URL"
 fi
+rm -f /tmp/refind-client.json
 
 ensure_user() {
   local username="$1" email="$2" first="$3" last="$4" role="$5" password="$6"
@@ -359,7 +430,7 @@ rm -f "$KC_CFG"
 cat > "$CREDENTIALS_FILE" <<EOF
 ReFind Campus - credenciales de demostracion
 URL publica: ${PUBLIC_BASE_URL}
-Swagger: ${PUBLIC_BASE_URL}/docs
+Swagger (requiere JWT): ${PUBLIC_BASE_URL}/docs
 Keycloak (realm $REALM): ${PUBLIC_BASE_URL}/auth
 Cuenta ADMIN: admin / ${DEMO_ADMIN_PASSWORD}
 Cuenta ESTUDIANTE: estudiante / ${DEMO_ESTUDIANTE_PASSWORD}
