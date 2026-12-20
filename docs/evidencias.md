@@ -8,7 +8,7 @@ Usar `149b0ed` como línea base. Para cada evidencia obtenida, anotar el commit,
 | Cobertura superior al 80 % en backend y frontend | Informes de ambas aplicaciones para el mismo commit, con métrica, alcance y porcentaje de cada una | Pendiente |
 | SonarQube y Quality Gate | Enlace o captura del análisis con commit, métricas evaluadas y resultado del Quality Gate | Pendiente |
 | Rendimiento y estrés con k6 | Scripts, escenario de carga y escenario de estrés, umbrales y resultados con latencia, tasa de errores y carga alcanzada | Pendiente |
-| CI/CD para backend y frontend | Configuración del pipeline y enlaces a ejecuciones que muestren pruebas, compilación y despliegue por componente | [CD de frontend con TeamCity verificado](#despliegue-continuo-con-teamcity); Backend CD compila con Maven |
+| CI/CD para backend y frontend | Configuración del pipeline y enlaces a ejecuciones que muestren pruebas, compilación y despliegue por componente | [CD de frontend con TeamCity verificado](#despliegue-continuo-con-teamcity); Backend CD con 172 pruebas en verde (#15, id 37) |
 | Backend y MariaDB en AWS o Azure | Evidencia del entorno, versión desplegada y una consulta de lectura de la API respaldada por MariaDB | [Documentada](#backend-y-mariadb-en-azure) |
 | Frontend desplegado | URL del frontend, versión publicada y comprobación de una vista pública y un flujo autenticado | [Documentada](#frontend-desplegado-en-azure) |
 | Documentación y evidencias | README, [guía local](configuracion-local.md), arquitectura y comprobación del contrato OpenAPI | Contrato y consulta con JWT válido verificados en entorno local de pruebas |
@@ -153,6 +153,7 @@ Ejecuciones registradas:
 | --- | --- | --- | --- |
 | [#14](https://refind-campus.teamcity.com/build/34) | 2026-12-20 21:26–21:28 | Manual (verificación del paso SSH Exec) sobre `dacd00f` | **Success**; la web pública mostró `UNAMBA` y la insignia «Despliegue continuo activo · 20/12/2026» |
 | [#15](https://refind-campus.teamcity.com/build/35) | 2026-12-20 21:33–21:35 | **VCS automático** por el push de `9e94657` (`chore(cd): mostrar TeamCity en la insignia de despliegue continuo`) | **Success**; la web pública mostró la insignia «Despliegue continuo activo · TeamCity · 20/12/2026» |
+| [#16](https://refind-campus.teamcity.com/build/36) | 2026-12-20 21:41–21:44 | **VCS automático** por el push de `309b7e4` (`docs: documentar despliegue continuo con TeamCity y sus evidencias`, que también modifica `deploy/azure/README.md`) | **Success**; confirma que la regla `+:deploy/**` dispara el despliegue automático |
 
 El registro del build #15 muestra las tres etapas en verde (`Step 1/3: Node.js`, `Step 2/3: Node.js`, `Step 3/3: Desplegar en Azure (SSH Exec)`), `Despliegue completado`, los servicios `mariadb`, `keycloak`, `backend` y `nginx` activos y `SSH exit-code [0]`.
 
@@ -162,3 +163,7 @@ Evidencias gráficas:
 - [Build #15 de TeamCity disparado por VCS y finalizado con éxito](evidencias/azure-teamcity-cd-build35.png)
 
 Nota técnica: la primera variante con el build feature *SSH Agent* y un paso de línea de comandos no autenticó en los agentes JetBrains-hosted (`Permission denied (publickey)`); se reemplazó por el runner **SSH Exec** con autenticación por clave subida, que realiza la conexión desde el propio paso. La clave privada permanece en TeamCity y la pública está autorizada en `/home/azureuser/.ssh/authorized_keys` de la VM; no hay credenciales en el repositorio.
+
+### Integración continua del backend
+
+La configuración **Backend CD** (`ReFindCampus_Build1`) ejecuta `mvn clean package` sobre `backend/pom.xml` con el mirror de Maven Central (`maven-central-mirror`). Se eliminó `-Dmaven.test.failure.ignore=true` y la referencia vacía a `env.JDK_25_0`, de modo que el build usa el JDK 21 del agente y falla si alguna prueba falla. El build [#15](https://refind-campus.teamcity.com/build/37) (id 37, 20/12/2026 21:43–21:45 UTC, disparo manual de verificación sobre `309b7e4`) terminó en **Success** con `Tests passed: 172` (0 fallos, 0 errores, 0 omitidas) y publicó `backend/refindcampus-0.0.1-SNAPSHOT.jar` como artefacto. El trigger VCS de `Backend CD` observa `backend/**`; el despliegue en la VM lo ejecuta `CD de frontend`, que también observa `backend/**`, para evitar dos bootstraps concurrentes sobre la misma máquina.
