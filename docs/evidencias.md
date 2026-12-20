@@ -124,7 +124,7 @@ El **20 de diciembre de 2026** se verificó en un navegador real (Chrome control
 
 | Paso | Resultado |
 | --- | --- |
-| Carga de `https://refind-campus.chilecentral.cloudapp.azure.com/` | La SPA renderiza la vista pública: encabezado, enlaces Inicio/Objetos, botón Ingresar, sección «¿Perdiste algo en la universidad?» y «Objetos recientes». Sin errores de consola. |
+| Carga de `https://refind-campus.chilecentral.cloudapp.azure.com/` | La SPA renderiza la vista pública: encabezado, enlaces Inicio/Objetos, botones Ingresar/Registrarse, sección «¿Perdiste algo en la universidad?» y «Objetos recientes». Sin errores de consola. |
 | Clic en **Ingresar** | Redirige a Keycloak en `https://.../auth/realms/refind-campus/protocol/openid-connect/auth` con `client_id=refind-frontend`, `response_type=code`, `code_challenge_method=S256` y `redirect_uri=https://refind-campus.chilecentral.cloudapp.azure.com/`. |
 | Inicio de sesión con la cuenta de demostración `estudiante` | Keycloak autentica y devuelve el flujo al origen público; la barra de navegación muestra el usuario `estudiante`, los enlaces autenticados (Categorías, Coincidencias, Reclamaciones, Registrar) y el botón Salir. Sin errores de consola. |
 

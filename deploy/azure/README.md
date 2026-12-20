@@ -36,6 +36,9 @@ El tema de acceso de Keycloak (`deploy/keycloak/themes/refind-campus`, basado en
 `keycloak.v2`) agrega el enlace **«Volver al inicio»** en la pantalla de inicio de sesion
 para regresar a la portada publica. El bootstrap copia el tema a
 `/opt/keycloak/themes/refind-campus` y configura `loginTheme=refind-campus` en el realm.
+El autorregistro publico esta habilitado (`registrationAllowed=true`) y el rol
+`ESTUDIANTE` se agrega al rol compuesto `default-roles-refind-campus`, por lo que toda
+cuenta nueva recibe ese rol al registrarse.
 
 ## Archivos
 

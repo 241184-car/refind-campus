@@ -387,7 +387,7 @@ if ! "${KCADM[@]}" get "realms/$REALM" --config "$KC_CFG" >/dev/null 2>&1; then
   "${KCADM[@]}" create realms --config "$KC_CFG" -s realm="$REALM" -s enabled=true -s "displayName=ReFind Campus" >/dev/null
 fi
 "${KCADM[@]}" update "realms/$REALM" --config "$KC_CFG" \
-  -s sslRequired=NONE -s registrationAllowed=false -s loginWithEmailAllowed=true \
+  -s sslRequired=NONE -s registrationAllowed=true -s loginWithEmailAllowed=true \
   -s duplicateEmailsAllowed=false -s resetPasswordAllowed=false \
   -s loginTheme=refind-campus >/dev/null
 
@@ -396,6 +396,9 @@ for role in ADMIN ESTUDIANTE; do
     "${KCADM[@]}" create roles -r "$REALM" --config "$KC_CFG" -s name="$role" >/dev/null
   fi
 done
+if ! "${KCADM[@]}" get "roles/default-roles-$REALM/composites" -r "$REALM" --config "$KC_CFG" --fields name 2>/dev/null | grep -q '"ESTUDIANTE"'; then
+  "${KCADM[@]}" add-roles -r "$REALM" --config "$KC_CFG" --rname "default-roles-$REALM" --rolename ESTUDIANTE >/dev/null
+fi
 
 cat > /tmp/refind-client.json <<EOF
 {
