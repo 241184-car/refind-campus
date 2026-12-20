@@ -8,6 +8,7 @@
 #       PUBLIC_IP=20.0.0.1 bash vm-bootstrap.sh
 #       PUBLIC_BASE_URL=http://mi-dns.chilecentral.cloudapp.azure.com bash vm-bootstrap.sh
 set -euo pipefail
+export HOME="${HOME:-/root}"
 umask 027
 
 REPO_URL="${REPO_URL:-https://github.com/241184-car/refind-campus.git}"
@@ -62,10 +63,10 @@ fi
 
 log "Sincronizando repositorio en $APP_DIR"
 # El arbol quedo propiedad del usuario refind en ejecuciones previas; git corre como root
-git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
+GIT_SAFE=(-c "safe.directory=$APP_DIR")
 if [ -d "$APP_DIR/.git" ]; then
-  git -C "$APP_DIR" fetch origin "$REPO_BRANCH"
-  git -C "$APP_DIR" reset --hard "origin/$REPO_BRANCH"
+  git "${GIT_SAFE[@]}" -C "$APP_DIR" fetch origin "$REPO_BRANCH"
+  git "${GIT_SAFE[@]}" -C "$APP_DIR" reset --hard "origin/$REPO_BRANCH"
 else
   mkdir -p "$(dirname "$APP_DIR")"
   git clone --branch "$REPO_BRANCH" --single-branch "$REPO_URL" "$APP_DIR"
