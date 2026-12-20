@@ -69,12 +69,20 @@ fi
 log "Sincronizando repositorio en $APP_DIR"
 # El arbol quedo propiedad del usuario refind en ejecuciones previas; git corre como root
 GIT_SAFE=(-c "safe.directory=$APP_DIR")
+SCRIPT_PATH="$(readlink -f "$0")"
+SCRIPT_HASH_BEFORE="$(sha256sum "$SCRIPT_PATH" | awk '{print $1}')"
 if [ -d "$APP_DIR/.git" ]; then
   git "${GIT_SAFE[@]}" -C "$APP_DIR" fetch origin "$REPO_BRANCH"
   git "${GIT_SAFE[@]}" -C "$APP_DIR" reset --hard "origin/$REPO_BRANCH"
 else
   mkdir -p "$(dirname "$APP_DIR")"
   git clone --branch "$REPO_BRANCH" --single-branch "$REPO_URL" "$APP_DIR"
+fi
+SCRIPT_HASH_AFTER="$(sha256sum "$SCRIPT_PATH" | awk '{print $1}')"
+if [ "$SCRIPT_HASH_BEFORE" != "$SCRIPT_HASH_AFTER" ] && [ "${REFIND_BOOTSTRAP_REEXEC:-0}" != "1" ]; then
+  log "El script de despliegue se actualizo; reejecutando la version nueva"
+  export REFIND_BOOTSTRAP_REEXEC=1
+  exec bash "$SCRIPT_PATH"
 fi
 
 detect_public_ip() {
