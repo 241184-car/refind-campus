@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 
 import { environment } from '../environments/environments';
+import { provideApiConfiguration } from '../api/api-configuration';
 import { CoincidenciaService } from './coincidencia.service';
 
 describe('CoincidenciaService', () => {
@@ -11,7 +12,7 @@ describe('CoincidenciaService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [CoincidenciaService, provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideApiConfiguration(environment.urlBase), CoincidenciaService, provideHttpClient(), provideHttpClientTesting()]
     });
     service = TestBed.inject(CoincidenciaService);
     httpMock = TestBed.inject(HttpTestingController);

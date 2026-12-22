@@ -11,19 +11,33 @@ Usar `149b0ed` como línea base. Para cada evidencia obtenida, anotar el commit,
 | CI/CD para backend y frontend | Configuración del pipeline y enlaces a ejecuciones que muestren pruebas, compilación y despliegue por componente | [CD de frontend con TeamCity verificado](#despliegue-continuo-con-teamcity); Backend CD con 172 pruebas en verde (#15, id 37) |
 | Backend y MariaDB en AWS o Azure | Evidencia del entorno, versión desplegada y una consulta de lectura de la API respaldada por MariaDB | [Documentada](#backend-y-mariadb-en-azure) |
 | Frontend desplegado | URL del frontend, versión publicada y comprobación de una vista pública y un flujo autenticado | [Documentada](#frontend-desplegado-en-azure) |
-| Documentación y evidencias | README, [guía local](configuracion-local.md), arquitectura y comprobación del contrato OpenAPI | Contrato y consulta con JWT válido verificados en entorno local de pruebas |
+| Documentación y evidencias | README, [guía local](configuracion-local.md), arquitectura y comprobación del contrato OpenAPI | Contrato OpenAPI 3.1 exportado de producción, cliente Angular generado con ng-openapi-gen y pruebas de ambos proyectos verificados |
 
 ## Validación de Swagger y OpenAPI
 
-### Verificación del contrato con Bearer JWT
+### Contrato OpenAPI actual y cliente Angular generado
 
-Con el perfil normal y el acceso anónimo a documentación habilitado para el proceso local, Swagger UI, su configuración y el JSON OpenAPI devolvieron HTTP `200`. El contrato contiene 20 rutas, 35 operaciones, 23 esquemas de DTO y el esquema `bearerAuth`.
+El **21 de diciembre de 2026** se exportó el contrato real del despliegue (`GET https://refind-campus.chilecentral.cloudapp.azure.com/api-docs` con JWT de la cuenta `admin`, usando un cliente temporal de Keycloak eliminado al terminar) y se guardó en [`frontend/openapi/refind-campus.openapi.json`](../frontend/openapi/refind-campus.openapi.json).
 
-En una instancia temporal de Keycloak, una cuenta sintética de estudiante obtuvo un JWT de acceso mediante Authorization Code con PKCE. `GET /api/coincidencias` devolvió `401` sin JWT y `200` con el JWT válido. Con ese mismo JWT, `GET /api/usuarios` devolvió `403`. Las consultas usaron `refind_campus_pruebas` y fueron de solo lectura.
+| Comprobación | Resultado |
+| --- | --- |
+| Documento | OpenAPI `3.1.0`, **ReFind Campus API** `1.0.0`, servidor `/` (mismo origen del despliegue). |
+| Rutas y operaciones | **19 rutas y 34 operaciones**; todas tienen `operationId` único (`listarCategorias`, `listarObjetos`, `buscarObjetos`, `crearObjeto`, etc.). |
+| Esquemas | **22 esquemas** de DTO y paginación. |
+| Seguridad | Esquema `bearerAuth` (`HTTP bearer`, JWT) referenciado por las operaciones protegidas. |
+| Medios de respuesta | Las respuestas exitosas declaran `application/json`; los controladores usan `produces = MediaType.APPLICATION_JSON_VALUE`. |
+| Acceso en producción | `GET /docs` y `GET /api-docs` sin JWT devuelven `401`. |
+| API pública | `GET /api/categorias` devuelve `200` con las 4 categorías y `GET /api/objetos` devuelve `200` con los 2 objetos cargados en MariaDB. |
+
+El cliente Angular se genera desde ese contrato con **`ng-openapi-gen`** (configuración en [`frontend/ng-openapi-gen.json`](../frontend/ng-openapi-gen.json), comando `npm run generate:api` desde `frontend/`). El código generado se versiona en [`frontend/src/app/api`](../frontend/src/app/api): **5 servicios inyectables** (`CategoriasService`, `ObjetosService`, `CoincidenciasService`, `ReclamacionesService`, `UsuariosService`), **22 modelos TypeScript** y una función por operación que devuelve `Observable` y envía `responseType: 'json'`.
+
+`provideApiConfiguration(environment.urlBase)` registra la URL base en [`app.config.ts`](../frontend/src/app/app.config.ts). Los servicios de [`frontend/src/app/services`](../frontend/src/app/services) delegan en los servicios generados, mapean los DTO al modelo de dominio y conservan las firmas que usan las fachadas y páginas. [`authInterceptor`](../frontend/src/app/security/auth.interceptor.ts) sigue adjuntando el JWT a las peticiones `/api/`.
+
+Verificación del **21 de diciembre de 2026** con Java 21, Node 24 y Angular 21: `.\mvnw.cmd test` en `backend/` ejecutó **172 pruebas** sin fallos; `npm test -- --watch=false` en `frontend/` ejecutó **182 pruebas en 40 archivos**, todas en verde, y `npm run build` generó el bundle de producción sin errores. Las pruebas de servicios verifican URL, método HTTP, query params (incluido `q` recortado), cuerpos y mapeo de respuesta.
 
 ### Línea base `149b0ed`
 
-La validación original se hizo con Spring Boot y MariaDB disponibles.
+La validación original se hizo con Spring Boot y MariaDB disponibles y se conserva como referencia histórica.
 
 | Comprobación | Resultado |
 | --- | --- |
@@ -31,8 +45,7 @@ La validación original se hizo con Spring Boot y MariaDB disponibles.
 | OpenAPI JSON con el perfil `test` | `GET /api-docs` devolvió HTTP `200`. El contrato **ReFind Campus API 1.0.0** contiene **20 rutas, 35 operaciones y 23 esquemas**. |
 | Correspondencia con los Controllers | Las **35 combinaciones de método y ruta** del contrato coinciden con las declaradas en los Controllers, sin faltantes ni adicionales. |
 | Acceso con el perfil normal | `/docs`, `/api-docs` y `/api/usuarios/me` devolvieron HTTP `401` tanto sin token como con un token inválido. La consulta pública `GET /api/categorias` devolvió HTTP `200`. |
-| Acceso con JWT válido | Pendiente. Keycloak no respondió en el puerto local `8180`, por lo que no se pudo obtener un token válido para la comprobación. |
-| Esquema de seguridad | El JSON generado aún no declara un esquema Bearer. |
+| Esquema de seguridad | En la línea base el JSON generado aún no declaraba un esquema Bearer; la versión actual sí lo declara (`bearerAuth`). |
 
 ## Primera revisión de Desarrollo de Software II
 
@@ -42,8 +55,8 @@ Las rutas Java de esta sección son relativas a `backend/src/main/java/pe/edu/un
 | --- | --- | --- |
 | Arquitectura backend · 3 puntos | [Controller](../backend/src/main/java/pe/edu/unamba/refindcampus/controller/ObjetoController.java), [Business](../backend/src/main/java/pe/edu/unamba/refindcampus/business/BusinessObjeto.java), [Repository](../backend/src/main/java/pe/edu/unamba/refindcampus/repository/RepositoryObjeto.java), [Data Access](../backend/src/main/java/pe/edu/unamba/refindcampus/repository/RepositoryObjetoImpl.java), [Entity](../backend/src/main/java/pe/edu/unamba/refindcampus/entity/EntityObjeto.java), [DTO](../backend/src/main/java/pe/edu/unamba/refindcampus/dto/response/ResponseObjeto.java) | `ObjetoController.getAll` recibe parámetros y mapea la respuesta. `BusinessObjeto.getAll` delega la consulta. `RepositoryObjeto` extiende el contrato personalizado y `RepositoryObjetoImpl` ejecuta Criteria. `EntityObjeto` mapea `objetos`. |
 | Criteria API · 3 puntos | `RepositoryObjetoImpl.findAllByFilters` y `countByFilters` | `EntityManager` crea el `CriteriaBuilder`, `CriteriaQuery` define la consulta y `Root<EntityObjeto>` identifica la entidad. El listado y el conteo paginado se ejecutaron en MariaDB. |
-| Predicados · 3 puntos | [`ObjetoFilterPredicateBuilder.build`](../backend/src/main/java/pe/edu/unamba/refindcampus/repository/criteria/ObjetoFilterPredicateBuilder.java) y [`ObjetoRepositoryIntegrationTest`](../backend/src/test/java/pe/edu/unamba/refindcampus/repository/ObjetoRepositoryIntegrationTest.java) | Los filtros independientes se unen con `AND`; el texto busca en título `OR` descripción. La prueba de integración verifica ambas ramas, la exclusión por categoría, comodines literales y el conteo de la página. |
-| OpenAPI y Angular · 3 puntos | [`OpenApiConfig`](../backend/src/main/java/pe/edu/unamba/refindcampus/config/OpenApiConfig.java), `ObjetoController.getAll/search`, [`ObjetoService.getAll`](../frontend/src/app/services/objeto.service.ts), [`authInterceptor`](../frontend/src/app/interceptors/auth.interceptor.ts) | Swagger UI y JSON devolvieron 200 y el contrato enumera 20 rutas, 35 operaciones, los filtros y `bearerAuth`. Angular utiliza un cliente escrito a mano con `HttpClient` y modelos TypeScript. Se ejecutó el servicio real contra la API con transporte HTTP en Node y leyó un resultado de MariaDB. |
+| Predicados · 3 puntos | [`ObjetoFilterPredicateBuilder.build`](../backend/src/main/java/pe/edu/unamba/refindcampus/helper/ObjetoFilterPredicateBuilder.java) y [`ObjetoRepositoryIntegrationTest`](../backend/src/test/java/pe/edu/unamba/refindcampus/repository/ObjetoRepositoryIntegrationTest.java) | Los filtros independientes se unen con `AND`; el texto busca en título `OR` descripción. La prueba de integración verifica ambas ramas, la exclusión por categoría, comodines literales y el conteo de la página. Los mismos predicate builders existen en `helper/` para coincidencias, reclamaciones y usuarios. |
+| OpenAPI y Angular · 3 puntos | [`OpenApiConfig`](../backend/src/main/java/pe/edu/unamba/refindcampus/config/OpenApiConfig.java), [`ObjetoController`](../backend/src/main/java/pe/edu/unamba/refindcampus/controller/ObjetoController.java), [`refind-campus.openapi.json`](../frontend/openapi/refind-campus.openapi.json), [`ng-openapi-gen.json`](../frontend/ng-openapi-gen.json), [`ObjetosService`](../frontend/src/app/api/services/objetos.service.ts), [`ObjetoService.getAll`](../frontend/src/app/services/objeto.service.ts), [`app.config.ts`](../frontend/src/app/app.config.ts), [`authInterceptor`](../frontend/src/app/security/auth.interceptor.ts) | Springdoc publica OpenAPI 3.1.0 con 19 rutas, 34 operaciones con `operationId` único, 22 esquemas, respuestas `application/json` y `bearerAuth`. `ng-openapi-gen` genera el cliente Angular tipado en `src/app/api`; `ObjetoService` delega en `ObjetosService`, mapea al modelo de dominio y conserva los filtros. `provideApiConfiguration(environment.urlBase)` fija la URL base y el interceptor adjunta el JWT. |
 | Explicación de casos · 8 puntos | [`ObjetoList.cargar/buscar`](../frontend/src/app/page/objeto/objeto-list/objeto-list.ts), `ObjetoService.getAll` y las capas anteriores | Con una fila sintética existente, cada filtro independiente devolvió una fila. La combinación con texto solo en el título y luego solo en la descripción devolvió una fila en ambos casos. Un texto ausente devolvió un arreglo vacío. La consulta paginada devolvió un elemento y `totalElements: 1`. |
 
 La consulta se construye en dos puntos del repositorio.
@@ -67,7 +80,7 @@ predicates.add(cb.or(
 ### Reproducción
 
 - Desde `backend`, ejecutar `.\mvnw.cmd clean verify` para la suite y el JAR, o `.\mvnw.cmd "-Dtest=ObjetoRepositoryIntegrationTest" test` para ver las sentencias generadas en la integración con H2.
-- Desde `frontend`, ejecutar `npm test -- --watch=false` y `npm run build`. La prueba de `ObjetoService` verifica los cuatro parámetros HTTP y el contrato de salida como arreglo.
+- Desde `frontend`, si cambia el contrato OpenAPI, ejecutar `npm run generate:api` para regenerar `src/app/api` con `ng-openapi-gen`; después ejecutar `npm test -- --watch=false` y `npm run build`. Las pruebas de `ObjetoService` verifican los cuatro parámetros HTTP, el recorte de `q`, los métodos y cuerpos y el contrato de salida como arreglo.
 - Arrancar con el perfil normal y la configuración de [desarrollo local](configuracion-local.md), seleccionar `refind_campus_pruebas` y habilitar la documentación únicamente en el proceso local. Desde `backend`, ejecutar `java -jar target/refindcampus-0.0.1-SNAPSHOT.jar --server.address=127.0.0.1 --refind.openapi.anonymous-access=true --spring.mail.host=`. Abrir `/docs` y comprobar el JSON en `/api-docs`. Estos comandos de PowerShell consultan la API sin escribir en MariaDB.
 
 ```powershell
@@ -86,6 +99,8 @@ curl.exe -s -o NUL -w '%{http_code}' "$baseApi/api/usuarios/me"
 En `/objetos`, repetir los filtros y usar **Network** de las herramientas del navegador para mostrar la URL y el arreglo JSON. Elegir una palabra que solo aparezca en el título de un objeto sintético y después una que solo aparezca en su descripción. En MariaDB se puede contrastar la fila mediante `SELECT id, categoria_id, tipo, estado FROM refind_campus_pruebas.objetos;`.
 
 La ejecución del 3 de diciembre de 2026 pasó **75 pruebas de backend y 64 de frontend**. Ambos builds terminaron correctamente. `/api/usuarios/me` y `/api/reclamaciones` devolvieron 401 sin token y con token inválido. La comprobación autenticada previa se recoge en la sección de Bearer JWT. En esta ejecución, el servicio Angular se verificó mediante HTTP desde Node. La captura del navegador queda para la exposición.
+
+La ejecución del **21 de diciembre de 2026** pasó **172 pruebas de backend y 182 de frontend** (40 archivos) con `npm run build` correcto; el cliente Angular ya consume los servicios generados desde el contrato OpenAPI.
 
 ## Backend y MariaDB en Azure
 

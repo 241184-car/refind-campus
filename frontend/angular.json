@@ -75,6 +75,7 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "coverage": true,
+            "coverageExclude": ["src/app/api/**"],
             "coverageReporters": ["text", "html", "json", "lcovonly"]
           }
         }

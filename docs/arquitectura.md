@@ -18,7 +18,7 @@ flowchart LR
 ## Frontend
 
 - **Pages** son componentes asociados a rutas, por ejemplo las pantallas de objetos, reclamaciones y administración.
-- **Facades** coordinan las operaciones y el estado de cada módulo para las páginas. Los **Services** usan `HttpClient` y los modelos TypeScript para comunicarse con la API.
+- **Facades** coordinan las operaciones y el estado de cada módulo para las páginas. Los **Services** de `src/app/services` delegan en el cliente generado desde el contrato OpenAPI (`src/app/api`, creado con `ng-openapi-gen`), que usa `HttpClient`, `Observable` y modelos TypeScript, y traducen los DTO al modelo de dominio de la aplicación.
 - **Interceptors** gestionan el token Bearer, el indicador de carga y los errores HTTP. Los **Guards** condicionan la navegación a la sesión y, donde se requiere, al rol.
 
 Angular inicia Keycloak con `check-sso` y PKCE `S256`. Spring Security valida el JWT y aplica los permisos de la API. El endpoint `GET /api/usuarios/me` permite consultar o crear el perfil local asociado al token. La configuración CORS admite `http://localhost:4200`.
@@ -37,7 +37,7 @@ El guard de `perfil/:id` exige sesión, mientras que la página consulta `GET /a
 
 ## OpenAPI y Swagger
 
-Springdoc genera el contrato de la API a partir de los Controllers y DTO. `OpenApiConfig` define el título **ReFind Campus API** y la versión **1.0.0**. Una vez iniciado el backend, las rutas configuradas son:
+Springdoc genera el contrato de la API a partir de los Controllers y DTO. `OpenApiConfig` define el título **ReFind Campus API**, la versión **1.0.0**, el esquema `bearerAuth` y el servidor relativo `/` (mismo origen del despliegue). Los controladores declaran `produces = MediaType.APPLICATION_JSON_VALUE` y un `operationId` único por operación, de modo que el contrato resultante es OpenAPI `3.1.0` con **19 rutas, 34 operaciones y 22 esquemas**. Una vez iniciado el backend, las rutas configuradas son:
 
 | Recurso | Ruta local |
 | --- | --- |
@@ -53,3 +53,32 @@ Por defecto, Spring Security exige autenticación para acceder a la documentaci�
 Con esa opción activa, abre `http://localhost:8080/docs`. Swagger muestra **Authorize** para pegar un token de acceso de Keycloak, sin escribir el prefijo `Bearer`. Para una demostración de solo lectura, ejecuta **GET /api/coincidencias**. Sin token debe devolver `401`; con un token vigente del realm de ReFind Campus debe devolver `200`. Las operaciones administrativas siguen exigiendo `ADMIN`, y los cambios de objetos siguen sujetos a las reglas de propiedad.
 
 El contrato declara `bearerAuth` en las operaciones protegidas y deja como públicas las lecturas de categorías y objetos. Springdoc deriva los esquemas y los tipos de parámetros de los DTO y las firmas de los controladores. Para volver a la política predeterminada, reinicia el backend sin el argumento de acceso anónimo.
+
+### Consumo desde Angular
+
+El contrato real exportado del despliegue se versiona en [`frontend/openapi/refind-campus.openapi.json`](../frontend/openapi/refind-campus.openapi.json). A partir de él, **`ng-openapi-gen`** genera el cliente Angular según [`frontend/ng-openapi-gen.json`](../frontend/ng-openapi-gen.json):
+
+```powershell
+Set-Location frontend
+npm ci
+npm run generate:api
+```
+
+La generación escribe `frontend/src/app/api`: **5 servicios inyectables** (`CategoriasService`, `ObjetosService`, `CoincidenciasService`, `ReclamacionesService` y `UsuariosService`), **22 modelos** y una función por operación que devuelve `Observable`. Los archivos generados se versionan, por lo que el pipeline de TeamCity solo ejecuta `npm ci` y `npm run test`.
+
+`app.config.ts` registra la URL base del backend con `provideApiConfiguration(environment.urlBase)`. El cliente generado arma cada petición con `responseType: 'json'` y `accept: 'application/json'`, y `authInterceptor` adjunta el JWT en las rutas `/api/`. Los servicios de `frontend/src/app/services` envuelven al cliente generado y conservan las firmas, los filtros y el mapeo al modelo de dominio que usan las fachadas y páginas. Por ejemplo, `ObjetoService.getAll` delega en `ObjetosService.listarObjetos`:
+
+```ts
+getAll(filtros: ObjetoFiltros = {}): Observable<Objeto[]> {
+  const texto = filtros.q?.trim();
+  const params = {
+    ...(filtros.categoriaId != null ? { categoriaId: filtros.categoriaId } : {}),
+    ...(filtros.tipo ? { tipo: filtros.tipo } : {}),
+    ...(filtros.estado ? { estado: filtros.estado } : {}),
+    ...(texto ? { q: texto } : {})
+  };
+  return this.api.listarObjetos(params).pipe(map((items) => items.map(mapObjeto)));
+}
+```
+
+Cuando cambian los controladores o los DTO, se exporta de nuevo el contrato a `frontend/openapi/refind-campus.openapi.json`, se ejecuta `npm run generate:api` y se corren `npm test -- --watch=false` y `npm run build` en `frontend/`. En producción, `/docs` y `/api-docs` devuelven `401` sin un JWT válido.

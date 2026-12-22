@@ -8,6 +8,8 @@ import { providePrimeNG } from 'primeng/config';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { KeycloakService } from './security/keycloak.service';
+import { provideApiConfiguration } from './api/api-configuration';
+import { environment } from './environments/environments';
 
 import { authInterceptor } from './security/auth.interceptor';
 import { errorInterceptor } from './security/error.interceptor';
@@ -43,6 +45,7 @@ export const appConfig: ApplicationConfig = {
     }),
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor, loadingInterceptor, errorInterceptor])),
+    provideApiConfiguration(environment.urlBase),
     providePrimeNG({
       theme: {
         preset: ReFindPreset,

@@ -1,46 +1,69 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-import { environment } from '../environments/environments';
+import {
+  RequestCoincidenciaCreate as RequestCoincidenciaCreateDto,
+  RequestCoincidenciaEstadoPatch as RequestCoincidenciaEstadoPatchDto,
+  RequestCoincidenciaUpdate as RequestCoincidenciaUpdateDto,
+  ResponseCoincidencia as ResponseCoincidenciaDto
+} from '../api/models';
+import { CoincidenciasService } from '../api/services/coincidencias.service';
 import {
   Coincidencia,
   CoincidenciaCreateRequest,
   CoincidenciaEstadoPatchRequest,
-  CoincidenciaUpdateRequest
+  CoincidenciaUpdateRequest,
+  EstadoCoincidencia
 } from '../models/coincidencia.model';
+
+function mapCoincidencia(dto: ResponseCoincidenciaDto): Coincidencia {
+  return {
+    id: dto.id ?? 0,
+    objetoPerdidoId: dto.objetoPerdidoId ?? 0,
+    objetoEncontradoId: dto.objetoEncontradoId ?? 0,
+    puntaje: dto.puntaje ?? 0,
+    estado: (dto.estado ?? 'SUGERIDA') as EstadoCoincidencia,
+    fechaDeteccion: dto.fechaDeteccion,
+    fechaResolucion: dto.fechaResolucion ?? null
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class CoincidenciaService {
-  private readonly baseUrl = `${environment.urlBase}/api/coincidencias`;
-
-  constructor(private http: HttpClient) {}
+  constructor(private api: CoincidenciasService) {}
 
   getAll(estado?: string | null, objetoPerdidoId?: number | null, objetoEncontradoId?: number | null): Observable<Coincidencia[]> {
-    let params = new HttpParams();
-    if (estado) params = params.set('estado', estado);
-    if (objetoPerdidoId != null) params = params.set('objetoPerdidoId', objetoPerdidoId);
-    if (objetoEncontradoId != null) params = params.set('objetoEncontradoId', objetoEncontradoId);
-    return this.http.get<Coincidencia[]>(this.baseUrl, { params });
+    const params = {
+      ...(estado ? { estado: estado as EstadoCoincidencia } : {}),
+      ...(objetoPerdidoId != null ? { objetoPerdidoId } : {}),
+      ...(objetoEncontradoId != null ? { objetoEncontradoId } : {})
+    };
+    return this.api.listarCoincidencias(params).pipe(map((items) => items.map(mapCoincidencia)));
   }
 
   getById(id: number): Observable<Coincidencia> {
-    return this.http.get<Coincidencia>(`${this.baseUrl}/${id}`);
+    return this.api.obtenerCoincidencia({ id }).pipe(map(mapCoincidencia));
   }
 
   create(request: CoincidenciaCreateRequest): Observable<Coincidencia> {
-    return this.http.post<Coincidencia>(this.baseUrl, request);
+    return this.api
+      .crearCoincidencia({ body: request as unknown as RequestCoincidenciaCreateDto })
+      .pipe(map(mapCoincidencia));
   }
 
   update(id: number, request: CoincidenciaUpdateRequest): Observable<Coincidencia> {
-    return this.http.put<Coincidencia>(`${this.baseUrl}/${id}`, request);
+    return this.api
+      .actualizarCoincidencia({ id, body: request as unknown as RequestCoincidenciaUpdateDto })
+      .pipe(map(mapCoincidencia));
   }
 
   updateEstado(id: number, request: CoincidenciaEstadoPatchRequest): Observable<Coincidencia> {
-    return this.http.patch<Coincidencia>(`${this.baseUrl}/${id}/estado`, request);
+    return this.api
+      .actualizarEstadoCoincidencia({ id, body: request as unknown as RequestCoincidenciaEstadoPatchDto })
+      .pipe(map(mapCoincidencia));
   }
 
   delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+    return this.api.eliminarCoincidencia({ id });
   }
 }

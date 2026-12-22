@@ -1,37 +1,61 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-import { environment } from '../environments/environments';
-import { Categoria, CategoriaCreateRequest, CategoriaPatchRequest, CategoriaUpdateRequest } from '../models/categoria.model';
+import {
+  RequestCategoriaCreate as RequestCategoriaCreateDto,
+  RequestCategoriaPatch as RequestCategoriaPatchDto,
+  RequestCategoriaUpdate as RequestCategoriaUpdateDto,
+  ResponseCategoria as ResponseCategoriaDto
+} from '../api/models';
+import { CategoriasService } from '../api/services/categorias.service';
+import {
+  Categoria,
+  CategoriaCreateRequest,
+  CategoriaPatchRequest,
+  CategoriaUpdateRequest
+} from '../models/categoria.model';
+
+function mapCategoria(dto: ResponseCategoriaDto): Categoria {
+  return {
+    id: dto.id ?? 0,
+    nombre: dto.nombre ?? '',
+    descripcion: dto.descripcion ?? null,
+    activo: dto.activo ?? false,
+    fechaCreacion: dto.fechaCreacion
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class CategoriaService {
-  private readonly baseUrl = `${environment.urlBase}/api/categorias`;
-
-  constructor(private http: HttpClient) {}
+  constructor(private api: CategoriasService) {}
 
   getAll(): Observable<Categoria[]> {
-    return this.http.get<Categoria[]>(this.baseUrl);
+    return this.api.listarCategorias().pipe(map((items) => items.map(mapCategoria)));
   }
 
   getById(id: number): Observable<Categoria> {
-    return this.http.get<Categoria>(`${this.baseUrl}/${id}`);
+    return this.api.obtenerCategoria({ id }).pipe(map(mapCategoria));
   }
 
   create(request: CategoriaCreateRequest): Observable<Categoria> {
-    return this.http.post<Categoria>(this.baseUrl, request);
+    return this.api
+      .crearCategoria({ body: request as unknown as RequestCategoriaCreateDto })
+      .pipe(map(mapCategoria));
   }
 
   update(id: number, request: CategoriaUpdateRequest): Observable<Categoria> {
-    return this.http.put<Categoria>(`${this.baseUrl}/${id}`, request);
+    return this.api
+      .actualizarCategoria({ id, body: request as unknown as RequestCategoriaUpdateDto })
+      .pipe(map(mapCategoria));
   }
 
   patch(id: number, request: CategoriaPatchRequest): Observable<Categoria> {
-    return this.http.patch<Categoria>(`${this.baseUrl}/${id}`, request);
+    return this.api
+      .actualizarParcialCategoria({ id, body: request as unknown as RequestCategoriaPatchDto })
+      .pipe(map(mapCategoria));
   }
 
   delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+    return this.api.eliminarCategoria({ id });
   }
 }

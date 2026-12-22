@@ -15,6 +15,7 @@ Aplicación web de la Universidad Nacional Micaela Bastidas de Apurímac (UNAMBA
 1. Prepara MariaDB y Keycloak según la [guía de configuración local](docs/configuracion-local.md).
 2. Carga las variables del datasource y arranca Spring Boot desde `backend/`.
 3. En otra terminal, ejecuta `npm ci` y `npm start` desde `frontend/`. Abre la aplicación en `http://localhost:4200`.
+4. Si modificas el contrato OpenAPI, regenera el cliente Angular con `npm run generate:api` desde `frontend/` (el resultado se guarda en `src/app/api` y se versiona).
 
 ## Documentación técnica
 

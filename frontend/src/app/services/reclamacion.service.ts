@@ -1,49 +1,74 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-import { environment } from '../environments/environments';
 import {
+  RequestReclamacionCreate as RequestReclamacionCreateDto,
+  RequestReclamacionResolver as RequestReclamacionResolverDto,
+  ResponseReclamacion as ResponseReclamacionDto
+} from '../api/models';
+import { ReclamacionesService } from '../api/services/reclamaciones.service';
+import {
+  EstadoReclamacion,
   Reclamacion,
   ReclamacionCreateRequest,
   ReclamacionResolverRequest
 } from '../models/reclamacion.model';
 
+function mapReclamacion(dto: ResponseReclamacionDto): Reclamacion {
+  return {
+    id: dto.id ?? 0,
+    objetoId: dto.objetoId ?? 0,
+    usuarioId: dto.usuarioId ?? 0,
+    mensaje: dto.mensaje ?? '',
+    estado: (dto.estado ?? 'PENDIENTE') as EstadoReclamacion,
+    fechaReclamacion: dto.fechaReclamacion,
+    fechaResolucion: dto.fechaResolucion ?? null,
+    observacionResolucion: dto.observacionResolucion ?? null
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReclamacionService {
-  private readonly baseUrl = `${environment.urlBase}/api/reclamaciones`;
-
-  constructor(private http: HttpClient) {}
+  constructor(private api: ReclamacionesService) {}
 
   getAll(estado?: string | null, usuarioId?: number | null, objetoId?: number | null): Observable<Reclamacion[]> {
-    let params = new HttpParams();
-    if (estado) params = params.set('estado', estado);
-    if (usuarioId != null) params = params.set('usuarioId', usuarioId);
-    if (objetoId != null) params = params.set('objetoId', objetoId);
-    return this.http.get<Reclamacion[]>(this.baseUrl, { params });
+    const params = {
+      ...(estado ? { estado: estado as EstadoReclamacion } : {}),
+      ...(usuarioId != null ? { usuarioId } : {}),
+      ...(objetoId != null ? { objetoId } : {})
+    };
+    return this.api.listarReclamaciones(params).pipe(map((items) => items.map(mapReclamacion)));
   }
 
   getById(id: number): Observable<Reclamacion> {
-    return this.http.get<Reclamacion>(`${this.baseUrl}/${id}`);
+    return this.api.obtenerReclamacion({ id }).pipe(map(mapReclamacion));
   }
 
   getByUsuario(usuarioId: number): Observable<Reclamacion[]> {
-    return this.http.get<Reclamacion[]>(`${this.baseUrl}/usuario/${usuarioId}`);
+    return this.api
+      .listarReclamacionesPorUsuario({ usuarioId })
+      .pipe(map((items) => items.map(mapReclamacion)));
   }
 
   getByObjeto(objetoId: number): Observable<Reclamacion[]> {
-    return this.http.get<Reclamacion[]>(`${this.baseUrl}/objeto/${objetoId}`);
+    return this.api
+      .listarReclamacionesPorObjeto({ objetoId })
+      .pipe(map((items) => items.map(mapReclamacion)));
   }
 
   create(request: ReclamacionCreateRequest): Observable<Reclamacion> {
-    return this.http.post<Reclamacion>(this.baseUrl, request);
+    return this.api
+      .crearReclamacion({ body: request as unknown as RequestReclamacionCreateDto })
+      .pipe(map(mapReclamacion));
   }
 
   resolver(id: number, request: ReclamacionResolverRequest): Observable<Reclamacion> {
-    return this.http.patch<Reclamacion>(`${this.baseUrl}/${id}/resolver`, request);
+    return this.api
+      .resolverReclamacion({ id, body: request as unknown as RequestReclamacionResolverDto })
+      .pipe(map(mapReclamacion));
   }
 
   delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+    return this.api.eliminarReclamacion({ id });
   }
 }

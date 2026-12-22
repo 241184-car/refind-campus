@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 
 import { environment } from '../environments/environments';
+import { provideApiConfiguration } from '../api/api-configuration';
 import { UsuarioService } from './usuario.service';
 
 describe('UsuarioService', () => {
@@ -11,7 +12,7 @@ describe('UsuarioService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [UsuarioService, provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideApiConfiguration(environment.urlBase), UsuarioService, provideHttpClient(), provideHttpClientTesting()]
     });
     service = TestBed.inject(UsuarioService);
     httpMock = TestBed.inject(HttpTestingController);

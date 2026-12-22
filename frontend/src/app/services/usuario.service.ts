@@ -1,53 +1,80 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-import { environment } from '../environments/environments';
 import {
+  RequestUsuarioCreate as RequestUsuarioCreateDto,
+  RequestUsuarioEstadoPatch as RequestUsuarioEstadoPatchDto,
+  RequestUsuarioPerfilUpdate as RequestUsuarioPerfilUpdateDto,
+  ResponseUsuario as ResponseUsuarioDto
+} from '../api/models';
+import { UsuariosService } from '../api/services/usuarios.service';
+import {
+  EstadoUsuario,
+  RolUsuario,
   Usuario,
   UsuarioCreateRequest,
   UsuarioEstadoPatchRequest,
   UsuarioPerfilUpdateRequest
 } from '../models/usuario.model';
 
+function mapUsuario(dto: ResponseUsuarioDto): Usuario {
+  return {
+    id: dto.id ?? 0,
+    keycloakId: dto.keycloakId ?? '',
+    nombre: dto.nombre ?? '',
+    apellido: dto.apellido ?? '',
+    email: dto.email ?? '',
+    telefono: dto.telefono ?? null,
+    rol: (dto.rol ?? 'ESTUDIANTE') as RolUsuario,
+    estado: (dto.estado ?? 'ACTIVO') as EstadoUsuario,
+    fechaRegistro: dto.fechaRegistro,
+    fechaActualizacion: dto.fechaActualizacion
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class UsuarioService {
-  private readonly baseUrl = `${environment.urlBase}/api/usuarios`;
-
-  constructor(private http: HttpClient) {}
+  constructor(private api: UsuariosService) {}
 
   getAll(rol?: string | null, estado?: string | null): Observable<Usuario[]> {
-    let params = new HttpParams();
-    if (rol) params = params.set('rol', rol);
-    if (estado) params = params.set('estado', estado);
-    return this.http.get<Usuario[]>(this.baseUrl, { params });
+    const params = {
+      ...(rol ? { rol: rol as RolUsuario } : {}),
+      ...(estado ? { estado: estado as EstadoUsuario } : {})
+    };
+    return this.api.listarUsuarios(params).pipe(map((items) => items.map(mapUsuario)));
   }
 
   getById(id: number): Observable<Usuario> {
-    return this.http.get<Usuario>(`${this.baseUrl}/${id}`);
+    return this.api.obtenerUsuario({ id }).pipe(map(mapUsuario));
   }
 
   getByKeycloakId(keycloakId: string): Observable<Usuario> {
-    return this.http.get<Usuario>(`${this.baseUrl}/keycloak/${encodeURIComponent(keycloakId)}`);
+    return this.api.obtenerUsuarioPorKeycloak({ keycloakId }).pipe(map(mapUsuario));
   }
 
   getMe(): Observable<Usuario> {
-    return this.http.get<Usuario>(`${this.baseUrl}/me`);
+    return this.api.obtenerMiPerfil().pipe(map(mapUsuario));
   }
 
   create(request: UsuarioCreateRequest): Observable<Usuario> {
-    return this.http.post<Usuario>(this.baseUrl, request);
+    return this.api
+      .crearUsuario({ body: request as unknown as RequestUsuarioCreateDto })
+      .pipe(map(mapUsuario));
   }
 
   updateProfile(id: number, request: UsuarioPerfilUpdateRequest): Observable<Usuario> {
-    return this.http.put<Usuario>(`${this.baseUrl}/${id}/perfil`, request);
+    return this.api
+      .actualizarPerfilUsuario({ id, body: request as unknown as RequestUsuarioPerfilUpdateDto })
+      .pipe(map(mapUsuario));
   }
 
   updateEstado(id: number, request: UsuarioEstadoPatchRequest): Observable<Usuario> {
-    return this.http.patch<Usuario>(`${this.baseUrl}/${id}/estado`, request);
+    return this.api
+      .actualizarEstadoUsuario({ id, body: request as unknown as RequestUsuarioEstadoPatchDto })
+      .pipe(map(mapUsuario));
   }
 
   delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+    return this.api.eliminarUsuario({ id });
   }
 }
