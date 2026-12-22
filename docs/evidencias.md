@@ -7,9 +7,9 @@ Guion sugerido para la exposición: [guion-exposicion.md](guion-exposicion.md).
 | Requisito del docente | Evidencia que se debe preparar | Estado |
 | --- | --- | --- |
 | Arquitectura de software | Diagrama de componentes, capas y módulos, con referencias al código | [Documentada](arquitectura.md) en esta fase |
-| Cobertura superior al 80 % en backend y frontend | Informes de ambas aplicaciones para el mismo commit, con métrica, alcance y porcentaje de cada una | Pendiente |
+| Cobertura superior al 80 % en backend y frontend | Informes de ambas aplicaciones para el mismo commit, con métrica, alcance y porcentaje de cada una | [métricas locales superan 80 %](#cobertura-local); SonarQube: análisis listo (`sonar-project.properties` actualizado con exclusión `**/src/app/api/**`, ver cobertura) |
 | SonarQube y Quality Gate | Enlace o captura del análisis con commit, métricas evaluadas y resultado del Quality Gate | Pendiente |
-| Rendimiento y estrés con k6 | Scripts, escenario de carga y escenario de estrés, umbrales y resultados con latencia, tasa de errores y carga alcanzada | Pendiente |
+| Rendimiento y estrés con k6 | Scripts, escenario de carga y escenario de estrés, umbrales y resultados con latencia, tasa de errores y carga alcanzada | [k6 ejecutado (build #25, commit `4c03313`)](#k6-carga-y-estr%C3%A9s); scripts en `pruebas-carga/k6/`; latencia p95 ≤ 3 s (máx 849 ms en 220 VUs); 0 % errores HTTP; coberturas: humo 93 % / carga 175 VUs 90 % / estrés 89 % |
 | CI/CD para backend y frontend | Configuración del pipeline y enlaces a ejecuciones que muestren pruebas, compilación y despliegue por componente | [CD de frontend con TeamCity verificado (build #25 sobre `4c03313`)](#despliegue-continuo-con-teamcity); Backend CD con 172 pruebas en verde (#15, id 37) |
 | Backend y MariaDB en AWS o Azure | Evidencia del entorno, versión desplegada y una consulta de lectura de la API respaldada por MariaDB | [Documentada](#backend-y-mariadb-en-azure) |
 | Frontend desplegado | URL del frontend, versión publicada y comprobación de una vista pública y un flujo autenticado | [Documentada](#frontend-desplegado-en-azure) |

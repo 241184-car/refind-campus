@@ -1,0 +1,36 @@
+{
+  "escenario": "carga",
+  "vus": 75,
+  "duracion_configurada": "30s",
+  "base_url": "https://refind-campus.chilecentral.cloudapp.azure.com",
+  "think_time_s": 1,
+  "duracion_total_s": 31.78,
+  "peticiones_http": 1622,
+  "peticiones_por_s": 51.04,
+  "iteraciones": 1622,
+  "tasa_error_http": 0,
+  "checks_rate": 1,
+  "checks_passes": 4866,
+  "checks_fails": 0,
+  "latencia_ms": {
+    "avg": 364.7209330456227,
+    "min": 190.3753,
+    "med": 260.9876,
+    "p90": 667.33104,
+    "p95": 705.5696599999999,
+    "p99": 1194.2021819999993,
+    "max": 1627.2915
+  },
+  "umbrales_ok": {
+    "checks": {
+      "rate>0.99": true
+    },
+    "http_req_duration": {
+      "p(95)<3000": true,
+      "max<3000": true
+    },
+    "http_req_failed": {
+      "rate<0.01": true
+    }
+  }
+}
