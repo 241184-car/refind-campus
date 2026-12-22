@@ -8,7 +8,7 @@ Usar `149b0ed` como línea base. Para cada evidencia obtenida, anotar el commit,
 | Cobertura superior al 80 % en backend y frontend | Informes de ambas aplicaciones para el mismo commit, con métrica, alcance y porcentaje de cada una | Pendiente |
 | SonarQube y Quality Gate | Enlace o captura del análisis con commit, métricas evaluadas y resultado del Quality Gate | Pendiente |
 | Rendimiento y estrés con k6 | Scripts, escenario de carga y escenario de estrés, umbrales y resultados con latencia, tasa de errores y carga alcanzada | Pendiente |
-| CI/CD para backend y frontend | Configuración del pipeline y enlaces a ejecuciones que muestren pruebas, compilación y despliegue por componente | [CD de frontend con TeamCity verificado](#despliegue-continuo-con-teamcity); Backend CD con 172 pruebas en verde (#15, id 37) |
+| CI/CD para backend y frontend | Configuración del pipeline y enlaces a ejecuciones que muestren pruebas, compilación y despliegue por componente | [CD de frontend con TeamCity verificado (build #25 sobre `4c03313`)](#despliegue-continuo-con-teamcity); Backend CD con 172 pruebas en verde (#15, id 37) |
 | Backend y MariaDB en AWS o Azure | Evidencia del entorno, versión desplegada y una consulta de lectura de la API respaldada por MariaDB | [Documentada](#backend-y-mariadb-en-azure) |
 | Frontend desplegado | URL del frontend, versión publicada y comprobación de una vista pública y un flujo autenticado | [Documentada](#frontend-desplegado-en-azure) |
 | Documentación y evidencias | README, [guía local](configuracion-local.md), arquitectura y comprobación del contrato OpenAPI | Contrato OpenAPI 3.1 exportado de producción, cliente Angular generado con ng-openapi-gen y pruebas de ambos proyectos verificados |
@@ -143,6 +143,14 @@ El **20 de diciembre de 2026** se verificó en un navegador real (Chrome control
 | Clic en **Ingresar** | Redirige a Keycloak en `https://.../auth/realms/refind-campus/protocol/openid-connect/auth` con `client_id=refind-frontend`, `response_type=code`, `code_challenge_method=S256` y `redirect_uri=https://refind-campus.chilecentral.cloudapp.azure.com/`. |
 | Inicio de sesión con la cuenta de demostración `estudiante` | Keycloak autentica y devuelve el flujo al origen público; la barra de navegación muestra el usuario `estudiante`, los enlaces autenticados (Categorías, Coincidencias, Reclamaciones, Registrar) y el botón Salir. Sin errores de consola. |
 
+El **22 de diciembre de 2026**, tras el despliegue automático del commit `4c03313` (build #25), se repitió la comprobación en navegador sobre el nuevo bundle `main-4CC52HHY.js`:
+
+| Paso | Resultado |
+| --- | --- |
+| Portada pública | Muestra los 2 objetos recientes de MariaDB (`Celular Samsung azul` y `Mochila negra`), los contadores 1 perdido / 1 encontrado y la insignia de TeamCity; sin errores de consola. |
+| Inicio de sesión con `admin` | Keycloak autentica y la barra de navegación muestra `Dashboard`, `Usuarios`, `Categorías`, `Coincidencias`, `Reclamaciones` y `Registrar`. |
+| Ruta protegida `/usuarios` | Lista los 4 perfiles locales registrados en MariaDB usando el cliente Angular generado desde OpenAPI y el JWT adjuntado por `authInterceptor`; sin errores de consola. |
+
 Capturas de la verificación (el formulario de acceso se capturó vacío y no se muestran contraseñas):
 
 - [Vista pública del frontend desplegado](evidencias/azure-frontend-publico.png)
@@ -169,6 +177,8 @@ Ejecuciones registradas:
 | [#14](https://refind-campus.teamcity.com/build/34) | 2026-12-20 21:26–21:28 | Manual (verificación del paso SSH Exec) sobre `dacd00f` | **Success**; la web pública mostró `UNAMBA` y la insignia «Despliegue continuo activo · 20/12/2026» |
 | [#15](https://refind-campus.teamcity.com/build/35) | 2026-12-20 21:33–21:35 | **VCS automático** por el push de `9e94657` (`chore(cd): mostrar TeamCity en la insignia de despliegue continuo`) | **Success**; la web pública mostró la insignia «Despliegue continuo activo · TeamCity · 20/12/2026» |
 | [#16](https://refind-campus.teamcity.com/build/36) | 2026-12-20 21:41–21:44 | **VCS automático** por el push de `309b7e4` (`docs: documentar despliegue continuo con TeamCity y sus evidencias`, que también modifica `deploy/azure/README.md`) | **Success**; confirma que la regla `+:deploy/**` dispara el despliegue automático |
+| [#24](https://refind-campus.teamcity.com/build/45) | 2026-12-22 01:39–01:42 | **VCS automático** por el push de `ae3c81b` (`feat(api): afinar contrato OpenAPI para consumo Angular`) | **Success**; en paralelo, Backend CD [#16](https://refind-campus.teamcity.com/build/46) también terminó en Success |
+| [#25](https://refind-campus.teamcity.com/build/47) | 2026-12-22 02:09–02:11 | **VCS automático** por el push de `4c03313` (`feat(frontend): consumir API desde cliente Angular generado con OpenAPI`) | **Success**; pasos `npm ci`, `npm run test` y SSH Exec en verde; el frontend público sirvió el nuevo bundle y `/usuarios` cargó los 4 perfiles |
 
 El registro del build #15 muestra las tres etapas en verde (`Step 1/3: Node.js`, `Step 2/3: Node.js`, `Step 3/3: Desplegar en Azure (SSH Exec)`), `Despliegue completado`, los servicios `mariadb`, `keycloak`, `backend` y `nginx` activos y `SSH exit-code [0]`.
 
