@@ -30,15 +30,9 @@ public final class ObjetoFilterPredicateBuilder {
 			EnumTipoObjeto tipo, EnumEstadoObjeto estado, String texto) {
 		List<Predicate> predicates = new ArrayList<>();
 
-		if (categoriaId != null) {
-			predicates.add(cb.equal(root.get("categoriaId"), categoriaId));
-		}
-		if (tipo != null) {
-			predicates.add(cb.equal(root.get("tipo"), tipo));
-		}
-		if (estado != null) {
-			predicates.add(cb.equal(root.get("estado"), estado));
-		}
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "categoriaId", categoriaId);
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "tipo", tipo);
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "estado", estado);
 
 		if (texto != null && !texto.isBlank()) {
 			String patron = "%" + texto.strip().toLowerCase(Locale.ROOT)

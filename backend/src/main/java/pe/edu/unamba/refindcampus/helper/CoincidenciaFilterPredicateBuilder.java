@@ -16,9 +16,9 @@ public final class CoincidenciaFilterPredicateBuilder {
 	public static List<Predicate> build(CriteriaBuilder cb, Root<EntityCoincidencia> root,
 			EnumEstadoCoincidencia estado, Long objetoPerdidoId, Long objetoEncontradoId) {
 		List<Predicate> predicates = new ArrayList<>();
-		if (estado != null) predicates.add(cb.equal(root.get("estado"), estado));
-		if (objetoPerdidoId != null) predicates.add(cb.equal(root.get("objetoPerdidoId"), objetoPerdidoId));
-		if (objetoEncontradoId != null) predicates.add(cb.equal(root.get("objetoEncontradoId"), objetoEncontradoId));
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "estado", estado);
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "objetoPerdidoId", objetoPerdidoId);
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "objetoEncontradoId", objetoEncontradoId);
 		return predicates;
 	}
 }

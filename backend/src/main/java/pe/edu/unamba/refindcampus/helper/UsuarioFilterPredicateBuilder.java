@@ -16,8 +16,8 @@ public final class UsuarioFilterPredicateBuilder {
 
 	public static List<Predicate> build(CriteriaBuilder cb, Root<EntityUsuario> root, EnumRolUsuario rol, EnumEstadoUsuario estado) {
 		List<Predicate> predicates = new ArrayList<>();
-		if (rol != null) predicates.add(cb.equal(root.get("rol"), rol));
-		if (estado != null) predicates.add(cb.equal(root.get("estado"), estado));
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "rol", rol);
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "estado", estado);
 		return predicates;
 	}
 }

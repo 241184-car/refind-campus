@@ -16,9 +16,9 @@ public final class ReclamacionFilterPredicateBuilder {
 	public static List<Predicate> build(CriteriaBuilder cb, Root<EntityReclamacion> root,
 			EnumEstadoReclamacion estado, Long usuarioId, Long objetoId) {
 		List<Predicate> predicates = new ArrayList<>();
-		if (estado != null) predicates.add(cb.equal(root.get("estado"), estado));
-		if (usuarioId != null) predicates.add(cb.equal(root.get("usuarioId"), usuarioId));
-		if (objetoId != null) predicates.add(cb.equal(root.get("objetoId"), objetoId));
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "estado", estado);
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "usuarioId", usuarioId);
+		FilterPredicateSupport.addEqualIfPresent(cb, root, predicates, "objetoId", objetoId);
 		return predicates;
 	}
 }
