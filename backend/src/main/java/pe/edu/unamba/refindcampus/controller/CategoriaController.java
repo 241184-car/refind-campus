@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -32,9 +33,9 @@ import pe.edu.unamba.refindcampus.dto.request.RequestCategoriaUpdate;
 import pe.edu.unamba.refindcampus.dto.response.ResponseCategoria;
 import pe.edu.unamba.refindcampus.entity.EntityCategoria;
 
-@Tag(name = "Categorías")
+@Tag(name = "Categorias")
 @RestController
-@RequestMapping("/api/categorias")
+@RequestMapping(value = "/api/categorias", produces = MediaType.APPLICATION_JSON_VALUE)
 public class CategoriaController {
 
 	private final BusinessCategoria businessCategoria;
@@ -43,7 +44,7 @@ public class CategoriaController {
 		this.businessCategoria = businessCategoria;
 	}
 
-	@Operation(summary = "Listar categorías")
+	@Operation(operationId = "listarCategorias", summary = "Listar categorías")
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@GetMapping
 	public ResponseEntity<List<ResponseCategoria>> getAll() {
@@ -51,7 +52,7 @@ public class CategoriaController {
 		return ResponseEntity.ok(list);
 	}
 
-	@Operation(summary = "Consultar una categoría")
+	@Operation(operationId = "obtenerCategoria", summary = "Consultar una categoría")
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
 	@GetMapping("/{id}")
@@ -60,7 +61,7 @@ public class CategoriaController {
 		return ResponseEntity.ok(toResponse(entity));
 	}
 
-	@Operation(summary = "Crear categoría", description = "Requiere ADMIN.",
+	@Operation(operationId = "crearCategoria", summary = "Crear categoría", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "201", description = "Registro creado", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -74,7 +75,7 @@ public class CategoriaController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
 	}
 
-	@Operation(summary = "Editar categoría", description = "Requiere ADMIN.",
+	@Operation(operationId = "actualizarCategoria", summary = "Editar categoría", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -90,7 +91,7 @@ public class CategoriaController {
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
-	@Operation(summary = "Modificar o activar y desactivar categoría", description = "Requiere ADMIN.",
+	@Operation(operationId = "actualizarParcialCategoria", summary = "Modificar o activar y desactivar categoría", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -106,7 +107,7 @@ public class CategoriaController {
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
-	@Operation(summary = "Eliminar categoría sin objetos asociados", description = "Requiere ADMIN.",
+	@Operation(operationId = "eliminarCategoria", summary = "Eliminar categoría sin objetos asociados", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "204", description = "Registro eliminado", content = @Content)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)

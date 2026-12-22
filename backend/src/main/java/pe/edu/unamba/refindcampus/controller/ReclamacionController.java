@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,7 +38,7 @@ import pe.edu.unamba.refindcampus.staticdata.EnumEstadoReclamacion;
 
 @Tag(name = "Reclamaciones")
 @RestController
-@RequestMapping("/api/reclamaciones")
+@RequestMapping(value = "/api/reclamaciones", produces = MediaType.APPLICATION_JSON_VALUE)
 public class ReclamacionController {
 
 	private final BusinessReclamacion businessReclamacion;
@@ -46,7 +47,7 @@ public class ReclamacionController {
 		this.businessReclamacion = businessReclamacion;
 	}
 
-	@Operation(summary = "Listar reclamaciones propias o todas como ADMIN", description = "Requiere autenticación.",
+	@Operation(operationId = "listarReclamaciones", summary = "Listar reclamaciones propias o todas como ADMIN", description = "Requiere autenticación.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
@@ -62,7 +63,7 @@ public class ReclamacionController {
 		return ResponseEntity.ok(list);
 	}
 
-	@Operation(summary = "Consultar reclamación propia o como ADMIN", description = "Requiere autenticación.",
+	@Operation(operationId = "obtenerReclamacion", summary = "Consultar reclamación propia o como ADMIN", description = "Requiere autenticación.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
@@ -75,7 +76,7 @@ public class ReclamacionController {
 		return ResponseEntity.ok(toResponse(entity));
 	}
 
-	@Operation(summary = "Consultar reclamaciones por usuario", description = "Requiere autenticación.",
+	@Operation(operationId = "listarReclamacionesPorUsuario", summary = "Consultar reclamaciones por usuario", description = "Requiere autenticación.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
@@ -87,7 +88,7 @@ public class ReclamacionController {
 		return ResponseEntity.ok(list);
 	}
 
-	@Operation(summary = "Consultar reclamaciones por objeto", description = "Requiere ADMIN.",
+	@Operation(operationId = "listarReclamacionesPorObjeto", summary = "Consultar reclamaciones por objeto", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
@@ -99,7 +100,7 @@ public class ReclamacionController {
 		return ResponseEntity.ok(list);
 	}
 
-	@Operation(summary = "Registrar una reclamación a nombre del usuario autenticado", description = "Requiere autenticación.",
+	@Operation(operationId = "crearReclamacion", summary = "Registrar una reclamación a nombre del usuario autenticado", description = "Requiere autenticación.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "201", description = "Registro creado", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -113,7 +114,7 @@ public class ReclamacionController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
 	}
 
-	@Operation(summary = "Resolver una reclamación pendiente", description = "Requiere ADMIN.",
+	@Operation(operationId = "resolverReclamacion", summary = "Resolver una reclamación pendiente", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -129,7 +130,7 @@ public class ReclamacionController {
 		return ResponseEntity.ok(toResponse(resolved));
 	}
 
-	@Operation(summary = "Eliminar una reclamación pendiente", description = "Requiere ADMIN.",
+	@Operation(operationId = "eliminarReclamacion", summary = "Eliminar una reclamación pendiente", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "204", description = "Registro eliminado", content = @Content)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)

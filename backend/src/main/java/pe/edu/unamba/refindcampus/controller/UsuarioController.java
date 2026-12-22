@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,7 +40,7 @@ import pe.edu.unamba.refindcampus.staticdata.EnumRolUsuario;
 
 @Tag(name = "Usuarios")
 @RestController
-@RequestMapping("/api/usuarios")
+@RequestMapping(value = "/api/usuarios", produces = MediaType.APPLICATION_JSON_VALUE)
 public class UsuarioController {
 
 	private final BusinessUsuario businessUsuario;
@@ -48,7 +49,7 @@ public class UsuarioController {
 		this.businessUsuario = businessUsuario;
 	}
 
-	@Operation(summary = "Consultar o inicializar el perfil asociado al JWT", description = "Requiere autenticación.",
+	@Operation(operationId = "obtenerMiPerfil", summary = "Consultar o inicializar el perfil asociado al JWT", description = "Requiere autenticación.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
@@ -58,7 +59,7 @@ public class UsuarioController {
 		return ResponseEntity.ok(toResponse(businessUsuario.getOrCreateFromJwt(jwt)));
 	}
 
-	@Operation(summary = "Listar usuarios por rol o estado", description = "Requiere ADMIN.",
+	@Operation(operationId = "listarUsuarios", summary = "Listar usuarios por rol o estado", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
@@ -72,7 +73,7 @@ public class UsuarioController {
 		return ResponseEntity.ok(list);
 	}
 
-	@Operation(summary = "Consultar usuario por ID local", description = "Requiere ADMIN.",
+	@Operation(operationId = "obtenerUsuario", summary = "Consultar usuario por ID local", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
@@ -84,7 +85,7 @@ public class UsuarioController {
 		return ResponseEntity.ok(toResponse(businessUsuario.getById(id)));
 	}
 
-	@Operation(summary = "Buscar usuario por ID de Keycloak", description = "Requiere ADMIN.",
+	@Operation(operationId = "obtenerUsuarioPorKeycloak", summary = "Buscar usuario por ID de Keycloak", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
@@ -96,7 +97,7 @@ public class UsuarioController {
 		return ResponseEntity.ok(toResponse(businessUsuario.getByKeycloakId(keycloakId)));
 	}
 
-	@Operation(summary = "Crear un perfil local", description = "Requiere ADMIN.",
+	@Operation(operationId = "crearUsuario", summary = "Crear un perfil local", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "201", description = "Registro creado", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -110,7 +111,7 @@ public class UsuarioController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
 	}
 
-	@Operation(summary = "Editar los datos de un perfil propio o como ADMIN", description = "Requiere ser propietario o ADMIN.",
+	@Operation(operationId = "actualizarPerfilUsuario", summary = "Editar los datos de un perfil propio o como ADMIN", description = "Requiere ser propietario o ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -126,7 +127,7 @@ public class UsuarioController {
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
-	@Operation(summary = "Cambiar el estado local de un usuario", description = "Requiere ADMIN.",
+	@Operation(operationId = "actualizarEstadoUsuario", summary = "Cambiar el estado local de un usuario", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -141,7 +142,7 @@ public class UsuarioController {
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
-	@Operation(summary = "Eliminar un perfil local", description = "Requiere ADMIN.",
+	@Operation(operationId = "eliminarUsuario", summary = "Eliminar un perfil local", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "204", description = "Registro eliminado", content = @Content)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)

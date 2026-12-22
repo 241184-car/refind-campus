@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,7 +37,7 @@ import pe.edu.unamba.refindcampus.staticdata.EnumEstadoCoincidencia;
 
 @Tag(name = "Coincidencias")
 @RestController
-@RequestMapping("/api/coincidencias")
+@RequestMapping(value = "/api/coincidencias", produces = MediaType.APPLICATION_JSON_VALUE)
 public class CoincidenciaController {
 
 	private final BusinessCoincidencia businessCoincidencia;
@@ -45,7 +46,7 @@ public class CoincidenciaController {
 		this.businessCoincidencia = businessCoincidencia;
 	}
 
-	@Operation(summary = "Listar coincidencias por estado u objeto", description = "Requiere autenticación.",
+	@Operation(operationId = "listarCoincidencias", summary = "Listar coincidencias por estado u objeto", description = "Requiere autenticación.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
@@ -59,7 +60,7 @@ public class CoincidenciaController {
 		return ResponseEntity.ok(list);
 	}
 
-	@Operation(summary = "Consultar una coincidencia", description = "Requiere autenticación.",
+	@Operation(operationId = "obtenerCoincidencia", summary = "Consultar una coincidencia", description = "Requiere autenticación.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
@@ -69,7 +70,7 @@ public class CoincidenciaController {
 		return ResponseEntity.ok(toResponse(businessCoincidencia.getById(id)));
 	}
 
-	@Operation(summary = "Proponer una coincidencia", description = "Requiere autenticación.",
+	@Operation(operationId = "crearCoincidencia", summary = "Proponer una coincidencia", description = "Requiere autenticación.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "201", description = "Registro creado", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -82,7 +83,7 @@ public class CoincidenciaController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
 	}
 
-	@Operation(summary = "Actualizar puntaje y estado de una coincidencia", description = "Requiere ADMIN.",
+	@Operation(operationId = "actualizarCoincidencia", summary = "Actualizar puntaje y estado de una coincidencia", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -98,7 +99,7 @@ public class CoincidenciaController {
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
-	@Operation(summary = "Confirmar o rechazar una coincidencia", description = "Requiere ADMIN.",
+	@Operation(operationId = "actualizarEstadoCoincidencia", summary = "Confirmar o rechazar una coincidencia", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -114,7 +115,7 @@ public class CoincidenciaController {
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
-	@Operation(summary = "Eliminar una coincidencia", description = "Requiere ADMIN.",
+	@Operation(operationId = "eliminarCoincidencia", summary = "Eliminar una coincidencia", description = "Requiere ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "204", description = "Registro eliminado", content = @Content)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)

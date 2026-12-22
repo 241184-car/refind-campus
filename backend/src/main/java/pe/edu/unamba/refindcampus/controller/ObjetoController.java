@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -41,7 +42,7 @@ import pe.edu.unamba.refindcampus.staticdata.EnumTipoObjeto;
 
 @Tag(name = "Objetos")
 @RestController
-@RequestMapping("/api/objetos")
+@RequestMapping(value = "/api/objetos", produces = MediaType.APPLICATION_JSON_VALUE)
 public class ObjetoController {
 
 	private final BusinessObjeto businessObjeto;
@@ -50,7 +51,7 @@ public class ObjetoController {
 		this.businessObjeto = businessObjeto;
 	}
 
-	@Operation(summary = "Listar objetos por categoría, tipo o estado")
+	@Operation(operationId = "listarObjetos", summary = "Listar objetos por categoría, tipo o estado")
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@GetMapping
 	public ResponseEntity<List<ResponseObjeto>> getAll(
@@ -64,7 +65,7 @@ public class ObjetoController {
 		return ResponseEntity.ok(list);
 	}
 
-	@Operation(summary = "Buscar objetos con filtros, paginación y orden")
+	@Operation(operationId = "buscarObjetos", summary = "Buscar objetos con filtros, paginación y orden")
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@GetMapping("/buscar")
 	public ResponseEntity<Page<ResponseObjeto>> search(
@@ -82,7 +83,7 @@ public class ObjetoController {
 		return ResponseEntity.ok(result.map(this::toResponse));
 	}
 
-	@Operation(summary = "Consultar un objeto")
+	@Operation(operationId = "obtenerObjeto", summary = "Consultar un objeto")
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content)
 	@GetMapping("/{id}")
@@ -91,7 +92,7 @@ public class ObjetoController {
 		return ResponseEntity.ok(toResponse(entity));
 	}
 
-	@Operation(summary = "Registrar objeto a nombre del usuario autenticado", description = "Requiere autenticación.",
+	@Operation(operationId = "crearObjeto", summary = "Registrar objeto a nombre del usuario autenticado", description = "Requiere autenticación.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "201", description = "Registro creado", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -104,7 +105,7 @@ public class ObjetoController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
 	}
 
-	@Operation(summary = "Editar un objeto propio o administrado", description = "Requiere ser propietario o ADMIN.",
+	@Operation(operationId = "actualizarObjeto", summary = "Editar un objeto propio o administrado", description = "Requiere ser propietario o ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -119,7 +120,7 @@ public class ObjetoController {
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
-	@Operation(summary = "Modificar campos de un objeto propio o administrado", description = "Requiere ser propietario o ADMIN.",
+	@Operation(operationId = "actualizarParcialObjeto", summary = "Modificar campos de un objeto propio o administrado", description = "Requiere ser propietario o ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "200", description = "Operación correcta", useReturnTypeSchema = true)
 	@ApiResponse(responseCode = "400", description = "Solicitud no válida", content = @Content)
@@ -134,7 +135,7 @@ public class ObjetoController {
 		return ResponseEntity.ok(toResponse(updated));
 	}
 
-	@Operation(summary = "Eliminar un objeto propio o administrado sin historial", description = "Requiere ser propietario o ADMIN.",
+	@Operation(operationId = "eliminarObjeto", summary = "Eliminar un objeto propio o administrado sin historial", description = "Requiere ser propietario o ADMIN.",
 			security = @SecurityRequirement(name = BEARER_AUTH))
 	@ApiResponse(responseCode = "204", description = "Registro eliminado", content = @Content)
 	@ApiResponse(responseCode = "401", description = "JWT ausente o no válido", content = @Content)
