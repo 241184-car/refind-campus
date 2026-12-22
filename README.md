@@ -22,6 +22,7 @@ Aplicación web de la Universidad Nacional Micaela Bastidas de Apurímac (UNAMBA
 - [Arquitectura, módulos y OpenAPI](docs/arquitectura.md)
 - [Instalación, ejecución y pruebas locales](docs/configuracion-local.md)
 - [Evidencias para la evaluación](docs/evidencias.md)
+- [Guion de exposición y demostración](docs/guion-exposicion.md)
 
 La documentación de esta fase toma como referencia el commit `149b0ed`.
 

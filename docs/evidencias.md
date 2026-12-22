@@ -2,6 +2,8 @@
 
 Usar `149b0ed` como línea base. Para cada evidencia obtenida, anotar el commit, la fecha, el entorno, el comando o flujo ejecutado y el resultado. Cuando un resultado dependa de un servicio externo, adjuntar el enlace o indicar dónde se conserva. Usar datos de prueba y ocultar tokens, contraseñas y cuentas personales.
 
+Guion sugerido para la exposición: [guion-exposicion.md](guion-exposicion.md).
+
 | Requisito del docente | Evidencia que se debe preparar | Estado |
 | --- | --- | --- |
 | Arquitectura de software | Diagrama de componentes, capas y módulos, con referencias al código | [Documentada](arquitectura.md) en esta fase |
