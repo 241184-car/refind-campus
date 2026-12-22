@@ -8,11 +8,17 @@
     <div class="rf-card p-6">
       <h3 class="text-lg font-semibold text-[#102B50]">Nueva reclamación</h3>
       <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-4 grid gap-4 md:grid-cols-2">
-        <select formControlName="objetoId" class="rounded-xl border border-slate-300 px-4 py-2.5">
-          <option [ngValue]="null">Seleccione un objeto disponible</option>
-          <option *ngFor="let objeto of objetosDisponibles" [ngValue]="objeto.id">{{ objeto.titulo }}</option>
-        </select>
-        <input formControlName="mensaje" placeholder="Motivo o mensaje" class="rounded-xl border border-slate-300 px-4 py-2.5" />
+        <div>
+          <label for="reclamacionObjeto" class="mb-1 block text-sm font-semibold text-slate-700">Objeto disponible</label>
+          <select id="reclamacionObjeto" formControlName="objetoId" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
+            <option [ngValue]="null">Seleccione un objeto disponible</option>
+            <option *ngFor="let objeto of objetosDisponibles" [ngValue]="objeto.id">{{ objeto.titulo }}</option>
+          </select>
+        </div>
+        <div>
+          <label for="reclamacionMensaje" class="mb-1 block text-sm font-semibold text-slate-700">Motivo o mensaje</label>
+          <input id="reclamacionMensaje" formControlName="mensaje" placeholder="Motivo o mensaje" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+        </div>
         <div class="md:col-span-2">
           <button type="submit" [disabled]="form.invalid || loading || currentUserId === null" class="rf-btn-primary disabled:opacity-50">
             {{ loading ? 'Enviando...' : 'Enviar reclamación' }}
@@ -25,23 +31,19 @@
     </div>
   }
 
-  @if (loadingList) {
-    <div class="rf-card p-6 text-slate-500">Cargando reclamaciones...</div>
-  } @else {
-    <div class="overflow-hidden rounded-3xl bg-white shadow-sm">
-      <table class="min-w-full text-sm">
-        <thead class="bg-slate-100 text-left text-slate-700">
+  <app-data-table-shell [loading]="loadingList" loadingText="Cargando reclamaciones...">
+        <thead tableHead class="bg-slate-100 text-left text-slate-700">
           <tr>
-            <th class="px-4 py-3">ID</th>
-            <th class="px-4 py-3">Objeto</th>
+            <th scope="col" class="px-4 py-3">ID</th>
+            <th scope="col" class="px-4 py-3">Objeto</th>
             @if (isAdmin) {
-              <th class="px-4 py-3">Usuario</th>
+              <th scope="col" class="px-4 py-3">Usuario</th>
             }
-            <th class="px-4 py-3">Estado</th>
-            <th class="px-4 py-3">Acciones</th>
+            <th scope="col" class="px-4 py-3">Estado</th>
+            <th scope="col" class="px-4 py-3">Acciones</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody tableBody>
           @for (r of reclamaciones; track r.id) {
             <tr class="border-t border-slate-200 transition hover:bg-slate-50">
               <td class="px-4 py-3 font-semibold text-[#102B50]">{{ r.id }}</td>
@@ -50,9 +52,7 @@
                 <td class="px-4 py-3 text-slate-600">{{ r.usuarioId }}</td>
               }
               <td class="px-4 py-3">
-                <span class="rf-chip" [class]="r.estado === 'APROBADA' ? 'bg-emerald-100 text-emerald-700' : r.estado === 'RECHAZADA' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'">
-                  {{ r.estado }}
-                </span>
+                <app-status-chip [estado]="r.estado" />
               </td>
               <td class="px-4 py-3">
                 <div class="flex flex-wrap gap-2">
@@ -71,7 +71,5 @@
             </tr>
           }
         </tbody>
-      </table>
-    </div>
-  }
+  </app-data-table-shell>
 </section>

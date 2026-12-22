@@ -10,10 +10,16 @@
   <div class="rf-card p-6">
     <h3 class="text-lg font-semibold text-[#102B50]">{{ editId ? 'Editar categoría' : 'Nueva categoría' }}</h3>
     <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-4 grid gap-4 md:grid-cols-3">
-      <input formControlName="nombre" placeholder="Nombre" class="rounded-xl border border-slate-300 px-4 py-2.5" />
-      <input formControlName="descripcion" placeholder="Descripción" class="rounded-xl border border-slate-300 px-4 py-2.5" />
+      <div>
+        <label for="categoriaNombre" class="mb-1 block text-sm font-semibold text-slate-700">Nombre</label>
+        <input id="categoriaNombre" formControlName="nombre" placeholder="Nombre" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+      </div>
+      <div>
+        <label for="categoriaDescripcion" class="mb-1 block text-sm font-semibold text-slate-700">Descripción</label>
+        <input id="categoriaDescripcion" formControlName="descripcion" placeholder="Descripción" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+      </div>
       <label class="flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">
-        <input type="checkbox" formControlName="activo" /> Activa
+        <input id="categoriaActiva" type="checkbox" formControlName="activo" /> Activa
       </label>
       <div class="md:col-span-3 flex flex-wrap gap-3">
         <button type="submit" [disabled]="form.invalid || loading" class="rf-btn-primary disabled:opacity-50">

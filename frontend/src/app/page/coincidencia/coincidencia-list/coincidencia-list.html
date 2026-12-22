@@ -7,15 +7,24 @@
   <div class="rf-card p-6">
     <h3 class="text-lg font-semibold text-[#102B50]">Nueva coincidencia</h3>
     <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-4 grid gap-4 md:grid-cols-3">
-      <select formControlName="objetoPerdidoId" class="rounded-xl border border-slate-300 px-4 py-2.5">
-        <option [ngValue]="null">Objeto perdido</option>
-        <option *ngFor="let o of perdidos" [ngValue]="o.id">{{ o.titulo }}</option>
-      </select>
-      <select formControlName="objetoEncontradoId" class="rounded-xl border border-slate-300 px-4 py-2.5">
-        <option [ngValue]="null">Objeto encontrado</option>
-        <option *ngFor="let o of encontrados" [ngValue]="o.id">{{ o.titulo }}</option>
-      </select>
-      <input type="number" formControlName="puntaje" placeholder="Puntaje" class="rounded-xl border border-slate-300 px-4 py-2.5" />
+      <div>
+        <label for="coincidenciaObjetoPerdido" class="mb-1 block text-sm font-semibold text-slate-700">Objeto perdido</label>
+        <select id="coincidenciaObjetoPerdido" formControlName="objetoPerdidoId" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
+          <option [ngValue]="null">Seleccione un objeto perdido</option>
+          <option *ngFor="let o of perdidos" [ngValue]="o.id">{{ o.titulo }}</option>
+        </select>
+      </div>
+      <div>
+        <label for="coincidenciaObjetoEncontrado" class="mb-1 block text-sm font-semibold text-slate-700">Objeto encontrado</label>
+        <select id="coincidenciaObjetoEncontrado" formControlName="objetoEncontradoId" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
+          <option [ngValue]="null">Seleccione un objeto encontrado</option>
+          <option *ngFor="let o of encontrados" [ngValue]="o.id">{{ o.titulo }}</option>
+        </select>
+      </div>
+      <div>
+        <label for="coincidenciaPuntaje" class="mb-1 block text-sm font-semibold text-slate-700">Puntaje</label>
+        <input id="coincidenciaPuntaje" type="number" formControlName="puntaje" placeholder="Puntaje" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+      </div>
       <div class="md:col-span-3">
         <button type="submit" [disabled]="form.invalid || loading" class="rf-btn-primary disabled:opacity-50">
           {{ loading ? 'Guardando...' : 'Crear coincidencia' }}
@@ -27,32 +36,26 @@
     </form>
   </div>
 
-  @if (loadingList) {
-    <div class="rf-card p-6 text-slate-500">Cargando coincidencias...</div>
-  } @else {
-    <div class="overflow-hidden rounded-3xl bg-white shadow-sm">
-      <table class="min-w-full text-sm">
-        <thead class="bg-slate-100 text-left text-slate-700">
+  <app-data-table-shell [loading]="loadingList" loadingText="Cargando coincidencias...">
+        <thead tableHead class="bg-slate-100 text-left text-slate-700">
           <tr>
-            <th class="px-4 py-3">Perdido</th>
-            <th class="px-4 py-3">Encontrado</th>
-            <th class="px-4 py-3">Puntaje</th>
-            <th class="px-4 py-3">Estado</th>
+            <th scope="col" class="px-4 py-3">Perdido</th>
+            <th scope="col" class="px-4 py-3">Encontrado</th>
+            <th scope="col" class="px-4 py-3">Puntaje</th>
+            <th scope="col" class="px-4 py-3">Estado</th>
             @if (esAdministrador) {
-              <th class="px-4 py-3">Acciones</th>
+              <th scope="col" class="px-4 py-3">Acciones</th>
             }
           </tr>
         </thead>
-        <tbody>
+        <tbody tableBody>
           @for (c of coincidencias; track c.id) {
             <tr class="border-t border-slate-200 transition hover:bg-slate-50">
               <td class="px-4 py-3 font-semibold text-[#102B50]">{{ c.objetoPerdidoId }}</td>
               <td class="px-4 py-3 font-semibold text-[#102B50]">{{ c.objetoEncontradoId }}</td>
               <td class="px-4 py-3 text-slate-600">{{ c.puntaje }}</td>
               <td class="px-4 py-3">
-                <span class="rf-chip" [class]="c.estado === 'CONFIRMADA' ? 'bg-emerald-100 text-emerald-700' : c.estado === 'RECHAZADA' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'">
-                  {{ c.estado }}
-                </span>
+                <app-status-chip [estado]="c.estado" />
               </td>
               @if (esAdministrador) {
               <td class="px-4 py-3">
@@ -72,7 +75,5 @@
             </tr>
           }
         </tbody>
-      </table>
-    </div>
-  }
+  </app-data-table-shell>
 </section>

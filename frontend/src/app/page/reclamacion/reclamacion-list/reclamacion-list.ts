@@ -11,11 +11,15 @@ import { ReclamacionFacade } from '../../../facade/reclamacion.facade';
 import { ObjetoFacade } from '../../../facade/objeto.facade';
 import { UsuarioFacade } from '../../../facade/usuario.facade';
 import { KeycloakService } from '../../../security/keycloak.service';
+import { confirmarEliminacion } from '../../../utils/delete-confirmation';
+import { DataTableShell } from '../../../components/data-table-shell/data-table-shell';
+import { StatusChip } from '../../../components/status-chip/status-chip';
+import { ejecutarAccionEstado } from '../../../shared/ejecutar-accion';
 
 @Component({
   selector: 'app-reclamacion-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, DataTableShell, StatusChip],
   templateUrl: './reclamacion-list.html',
   styleUrl: './reclamacion-list.css'
 })
@@ -137,33 +141,34 @@ export class ReclamacionList implements OnInit {
   aprobar(reclamacion: Reclamacion): void {
     if (!this.isAdmin) return;
     const request: ReclamacionResolverRequest = { estado: 'APROBADA' };
-    this.reclamacionFacade.resolver(reclamacion.id, request).subscribe({
-      next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Aprobada', detail: 'Reclamación aprobada.' });
-        this.cargar();
-      },
-      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'No se pudo aprobar.' })
+    ejecutarAccionEstado({
+      observable: this.reclamacionFacade.resolver(reclamacion.id, request),
+      messageService: this.messageService,
+      successSummary: 'Aprobada',
+      successDetail: 'Reclamación aprobada.',
+      errorDetail: 'No se pudo aprobar.',
+      reload: () => this.cargar()
     });
   }
 
   rechazar(reclamacion: Reclamacion): void {
     if (!this.isAdmin) return;
     const request: ReclamacionResolverRequest = { estado: 'RECHAZADA' };
-    this.reclamacionFacade.resolver(reclamacion.id, request).subscribe({
-      next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Rechazada', detail: 'Reclamación rechazada.' });
-        this.cargar();
-      },
-      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'No se pudo rechazar.' })
+    ejecutarAccionEstado({
+      observable: this.reclamacionFacade.resolver(reclamacion.id, request),
+      messageService: this.messageService,
+      successSummary: 'Rechazada',
+      successDetail: 'Reclamación rechazada.',
+      errorDetail: 'No se pudo rechazar.',
+      reload: () => this.cargar()
     });
   }
 
   eliminar(reclamacion: Reclamacion): void {
-    this.confirmationService.confirm({
-      message: '¿Desea eliminar esta reclamación?',
-      header: 'Confirmación',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
+    confirmarEliminacion(
+      this.confirmationService,
+      '¿Desea eliminar esta reclamación?',
+      () => {
         this.reclamacionFacade.delete(reclamacion.id).subscribe({
           next: () => {
             this.messageService.add({ severity: 'success', summary: 'Eliminada', detail: 'Reclamación eliminada.' });
@@ -172,6 +177,6 @@ export class ReclamacionList implements OnInit {
           error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'No se pudo eliminar.' })
         });
       }
-    });
+    );
   }
 }

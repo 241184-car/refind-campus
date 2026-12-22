@@ -49,7 +49,7 @@ export class UsuarioPerfil implements OnInit {
           return;
         }
         if (!this.keycloakService.hasRole('ADMIN')) {
-          this.router.navigate(['/perfil', me.id]);
+          void this.router.navigate(['/perfil', me.id]);
           this.aplicar(me);
           return;
         }

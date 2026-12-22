@@ -8,11 +8,15 @@ import { Objeto } from '../../../models/objeto.model';
 import { CoincidenciaFacade } from '../../../facade/coincidencia.facade';
 import { ObjetoFacade } from '../../../facade/objeto.facade';
 import { KeycloakService } from '../../../security/keycloak.service';
+import { confirmarEliminacion } from '../../../utils/delete-confirmation';
+import { DataTableShell } from '../../../components/data-table-shell/data-table-shell';
+import { StatusChip } from '../../../components/status-chip/status-chip';
+import { ejecutarAccionEstado } from '../../../shared/ejecutar-accion';
 
 @Component({
   selector: 'app-coincidencia-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, DataTableShell, StatusChip],
   templateUrl: './coincidencia-list.html',
   styleUrl: './coincidencia-list.css'
 })
@@ -99,34 +103,35 @@ export class CoincidenciaList implements OnInit {
   confirmar(coincidencia: Coincidencia): void {
     if (!this.esAdministrador || coincidencia.estado !== 'SUGERIDA') return;
     const request: CoincidenciaEstadoPatchRequest = { estado: 'CONFIRMADA' };
-    this.coincidenciaFacade.updateEstado(coincidencia.id, request).subscribe({
-      next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Confirmada', detail: 'Coincidencia confirmada.' });
-        this.cargar();
-      },
-      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'No se pudo confirmar.' })
+    ejecutarAccionEstado({
+      observable: this.coincidenciaFacade.updateEstado(coincidencia.id, request),
+      messageService: this.messageService,
+      successSummary: 'Confirmada',
+      successDetail: 'Coincidencia confirmada.',
+      errorDetail: 'No se pudo confirmar.',
+      reload: () => this.cargar()
     });
   }
 
   rechazar(coincidencia: Coincidencia): void {
     if (!this.esAdministrador || coincidencia.estado !== 'SUGERIDA') return;
     const request: CoincidenciaEstadoPatchRequest = { estado: 'RECHAZADA' };
-    this.coincidenciaFacade.updateEstado(coincidencia.id, request).subscribe({
-      next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Rechazada', detail: 'Coincidencia rechazada.' });
-        this.cargar();
-      },
-      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'No se pudo rechazar.' })
+    ejecutarAccionEstado({
+      observable: this.coincidenciaFacade.updateEstado(coincidencia.id, request),
+      messageService: this.messageService,
+      successSummary: 'Rechazada',
+      successDetail: 'Coincidencia rechazada.',
+      errorDetail: 'No se pudo rechazar.',
+      reload: () => this.cargar()
     });
   }
 
   eliminar(coincidencia: Coincidencia): void {
     if (!this.esAdministrador) return;
-    this.confirmationService.confirm({
-      message: '¿Desea eliminar esta coincidencia?',
-      header: 'Confirmación',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
+    confirmarEliminacion(
+      this.confirmationService,
+      '¿Desea eliminar esta coincidencia?',
+      () => {
         if (!this.esAdministrador) return;
         this.coincidenciaFacade.delete(coincidencia.id).subscribe({
           next: () => {
@@ -136,6 +141,6 @@ export class CoincidenciaList implements OnInit {
           error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'No se pudo eliminar.' })
         });
       }
-    });
+    );
   }
 }

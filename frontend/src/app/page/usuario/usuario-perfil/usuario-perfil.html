@@ -16,10 +16,22 @@
       </div>
 
       <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-6 grid gap-4">
-        <input formControlName="nombre" placeholder="Nombre" class="rounded-xl border border-slate-300 px-4 py-2.5" />
-        <input formControlName="apellido" placeholder="Apellido" class="rounded-xl border border-slate-300 px-4 py-2.5" />
-        <input formControlName="email" placeholder="Email" class="rounded-xl border border-slate-300 px-4 py-2.5" />
-        <input formControlName="telefono" placeholder="Teléfono" class="rounded-xl border border-slate-300 px-4 py-2.5" />
+        <div>
+          <label for="perfilNombre" class="mb-1 block text-sm font-semibold text-slate-700">Nombre</label>
+          <input id="perfilNombre" formControlName="nombre" placeholder="Nombre" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+        </div>
+        <div>
+          <label for="perfilApellido" class="mb-1 block text-sm font-semibold text-slate-700">Apellido</label>
+          <input id="perfilApellido" formControlName="apellido" placeholder="Apellido" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+        </div>
+        <div>
+          <label for="perfilEmail" class="mb-1 block text-sm font-semibold text-slate-700">Email</label>
+          <input id="perfilEmail" formControlName="email" placeholder="Email" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+        </div>
+        <div>
+          <label for="perfilTelefono" class="mb-1 block text-sm font-semibold text-slate-700">Teléfono</label>
+          <input id="perfilTelefono" formControlName="telefono" placeholder="Teléfono" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+        </div>
         <div class="flex gap-3">
           <button type="submit" [disabled]="form.invalid || saving" class="rf-btn-primary disabled:opacity-50">
             {{ saving ? 'Guardando...' : 'Guardar' }}

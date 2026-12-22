@@ -9,11 +9,26 @@
   <div class="rf-card p-6">
     <h3 class="text-lg font-semibold text-[#102B50]">{{ editId ? 'Editar perfil' : 'Nuevo usuario' }}</h3>
     <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-4 grid gap-4 md:grid-cols-2">
-      <input formControlName="keycloakId" placeholder="Keycloak ID" class="rounded-xl border border-slate-300 px-4 py-2.5" [disabled]="!!editId" />
-      <input formControlName="nombre" placeholder="Nombre" class="rounded-xl border border-slate-300 px-4 py-2.5" />
-      <input formControlName="apellido" placeholder="Apellido" class="rounded-xl border border-slate-300 px-4 py-2.5" />
-      <input formControlName="email" placeholder="Email" class="rounded-xl border border-slate-300 px-4 py-2.5" />
-      <input formControlName="telefono" placeholder="Teléfono" class="rounded-xl border border-slate-300 px-4 py-2.5" />
+      <div>
+        <label for="usuarioKeycloakId" class="mb-1 block text-sm font-semibold text-slate-700">Keycloak ID</label>
+        <input id="usuarioKeycloakId" formControlName="keycloakId" placeholder="Keycloak ID" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" [disabled]="!!editId" />
+      </div>
+      <div>
+        <label for="usuarioNombre" class="mb-1 block text-sm font-semibold text-slate-700">Nombre</label>
+        <input id="usuarioNombre" formControlName="nombre" placeholder="Nombre" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+      </div>
+      <div>
+        <label for="usuarioApellido" class="mb-1 block text-sm font-semibold text-slate-700">Apellido</label>
+        <input id="usuarioApellido" formControlName="apellido" placeholder="Apellido" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+      </div>
+      <div>
+        <label for="usuarioEmail" class="mb-1 block text-sm font-semibold text-slate-700">Email</label>
+        <input id="usuarioEmail" formControlName="email" placeholder="Email" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+      </div>
+      <div>
+        <label for="usuarioTelefono" class="mb-1 block text-sm font-semibold text-slate-700">Teléfono</label>
+        <input id="usuarioTelefono" formControlName="telefono" placeholder="Teléfono" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+      </div>
       <div class="md:col-span-2 flex flex-wrap gap-3">
         <button type="submit" [disabled]="form.invalid || loading" class="rf-btn-primary disabled:opacity-50">
           {{ loading ? 'Guardando...' : 'Guardar' }}

@@ -9,24 +9,36 @@
 
   <div class="rounded-3xl bg-white p-6 shadow-sm">
     <div class="grid gap-3 md:grid-cols-4">
-      <input [ngModel]="busqueda" (ngModelChange)="buscar($event)" placeholder="Buscar por título o descripción" class="rounded-xl border border-slate-300 px-4 py-2.5" />
-      <select class="rounded-xl border border-slate-300 px-4 py-2.5" [(ngModel)]="filtros.categoriaId" (ngModelChange)="cargar()">
-        <option [ngValue]="null">Todas las categorías</option>
-        <option *ngFor="let c of categorias" [ngValue]="c.id">{{ c.nombre }}</option>
-      </select>
-      <select class="rounded-xl border border-slate-300 px-4 py-2.5" [(ngModel)]="filtros.tipo" (ngModelChange)="cargar()">
-        <option [ngValue]="null">Todos los tipos</option>
-        <option value="PERDIDO">Perdido</option>
-        <option value="ENCONTRADO">Encontrado</option>
-      </select>
-      <select class="rounded-xl border border-slate-300 px-4 py-2.5" [(ngModel)]="filtros.estado" (ngModelChange)="cargar()">
-        <option [ngValue]="null">Todos los estados</option>
-        <option value="REGISTRADO">Registrado</option>
-        <option value="EN_REVISION">En revisión</option>
-        <option value="COINCIDENCIA">Coincidencia</option>
-        <option value="RECLAMADO">Reclamado</option>
-        <option value="CERRADO">Cerrado</option>
-      </select>
+      <div>
+        <label for="objetoFiltroBusqueda" class="sr-only">Buscar objetos</label>
+        <input id="objetoFiltroBusqueda" [ngModel]="busqueda" (ngModelChange)="buscar($event)" placeholder="Buscar por título o descripción" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+      </div>
+      <div>
+        <label for="objetoFiltroCategoria" class="sr-only">Categoría</label>
+        <select id="objetoFiltroCategoria" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" [(ngModel)]="filtros.categoriaId" (ngModelChange)="cargar()">
+          <option [ngValue]="null">Todas las categorías</option>
+          <option *ngFor="let c of categorias" [ngValue]="c.id">{{ c.nombre }}</option>
+        </select>
+      </div>
+      <div>
+        <label for="objetoFiltroTipo" class="sr-only">Tipo</label>
+        <select id="objetoFiltroTipo" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" [(ngModel)]="filtros.tipo" (ngModelChange)="cargar()">
+          <option [ngValue]="null">Todos los tipos</option>
+          <option value="PERDIDO">Perdido</option>
+          <option value="ENCONTRADO">Encontrado</option>
+        </select>
+      </div>
+      <div>
+        <label for="objetoFiltroEstado" class="sr-only">Estado</label>
+        <select id="objetoFiltroEstado" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" [(ngModel)]="filtros.estado" (ngModelChange)="cargar()">
+          <option [ngValue]="null">Todos los estados</option>
+          <option value="REGISTRADO">Registrado</option>
+          <option value="EN_REVISION">En revisión</option>
+          <option value="COINCIDENCIA">Coincidencia</option>
+          <option value="RECLAMADO">Reclamado</option>
+          <option value="CERRADO">Cerrado</option>
+        </select>
+      </div>
     </div>
   </div>
 

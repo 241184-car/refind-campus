@@ -5,20 +5,20 @@
 
     <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-6 grid gap-4 md:grid-cols-2">
       <div class="md:col-span-2">
-        <label class="mb-1 block text-sm font-semibold text-slate-700">Título</label>
-        <input formControlName="titulo" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+        <label for="objetoTitulo" class="mb-1 block text-sm font-semibold text-slate-700">Título</label>
+        <input id="objetoTitulo" formControlName="titulo" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
         <small *ngIf="invalid('titulo')" class="mt-1 block text-red-600">El título es obligatorio.</small>
       </div>
 
       <div class="md:col-span-2">
-        <label class="mb-1 block text-sm font-semibold text-slate-700">Descripción</label>
-        <textarea formControlName="descripcion" rows="3" class="w-full rounded-xl border border-slate-300 px-4 py-2.5"></textarea>
+        <label for="objetoDescripcion" class="mb-1 block text-sm font-semibold text-slate-700">Descripción</label>
+        <textarea id="objetoDescripcion" formControlName="descripcion" rows="3" class="w-full rounded-xl border border-slate-300 px-4 py-2.5"></textarea>
         <small *ngIf="invalid('descripcion')" class="mt-1 block text-red-600">La descripción es obligatoria.</small>
       </div>
 
       <div>
-        <label class="mb-1 block text-sm font-semibold text-slate-700">Tipo</label>
-        <select formControlName="tipo" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
+        <label for="objetoTipo" class="mb-1 block text-sm font-semibold text-slate-700">Tipo</label>
+        <select id="objetoTipo" formControlName="tipo" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
           <option value="PERDIDO">Perdido</option>
           <option value="ENCONTRADO">Encontrado</option>
         </select>
@@ -42,26 +42,26 @@
       }
 
       <div>
-        <label class="mb-1 block text-sm font-semibold text-slate-700">Categoría</label>
-        <select formControlName="categoriaId" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
+        <label for="objetoCategoria" class="mb-1 block text-sm font-semibold text-slate-700">Categoría</label>
+        <select id="objetoCategoria" formControlName="categoriaId" class="w-full rounded-xl border border-slate-300 px-4 py-2.5">
           <option *ngFor="let c of categorias" [value]="c.id">{{ c.nombre }}</option>
         </select>
       </div>
 
       <div>
-        <label class="mb-1 block text-sm font-semibold text-slate-700">Fecha del evento</label>
-        <input type="datetime-local" formControlName="fechaEvento" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+        <label for="objetoFechaEvento" class="mb-1 block text-sm font-semibold text-slate-700">Fecha del evento</label>
+        <input id="objetoFechaEvento" type="datetime-local" formControlName="fechaEvento" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
       </div>
 
       <div>
-        <label class="mb-1 block text-sm font-semibold text-slate-700">Lugar</label>
-        <input formControlName="lugar" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+        <label for="objetoLugar" class="mb-1 block text-sm font-semibold text-slate-700">Lugar</label>
+        <input id="objetoLugar" formControlName="lugar" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
         <small *ngIf="invalid('lugar')" class="mt-1 block text-red-600">El lugar es obligatorio.</small>
       </div>
 
       <div class="md:col-span-2">
-        <label class="mb-1 block text-sm font-semibold text-slate-700">URL de imagen</label>
-        <input formControlName="imagenUrl" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
+        <label for="objetoImagenUrl" class="mb-1 block text-sm font-semibold text-slate-700">URL de imagen</label>
+        <input id="objetoImagenUrl" formControlName="imagenUrl" class="w-full rounded-xl border border-slate-300 px-4 py-2.5" />
       </div>
 
       @if (error) {
